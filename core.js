@@ -1,12 +1,12 @@
 export const CATEGORIES = [
   {
     id: 'screenshot',
-    name: 'Screenshots',
-    verb: 'Guess the anime',
+    name: 'Scenes',
+    verb: 'Guess the cartoon',
     icon: '▧',
     max: 30000,
     rounds: 3,
-    description: 'A single scene. Which anime is it?',
+    description: 'A single scene. Which cartoon is it?',
   },
   {
     id: 'character',
@@ -15,44 +15,46 @@ export const CATEGORIES = [
     icon: '♙',
     max: 30000,
     rounds: 3,
-    description: 'Familiar faces. Can you name them?',
+    description: 'Familiar faces. Can you name them and their cartoon?',
   },
   {
     id: 'opening',
-    name: 'Openings',
-    verb: 'Guess the opening',
-    icon: '♫',
+    name: 'Posters',
+    verb: 'Guess the cartoon',
+    icon: '✎',
     max: 15000,
     rounds: 3,
-    description: 'You know the tune. Find the anime.',
+    description: 'Poster art without the title. Which cartoon is it?',
   },
   {
     id: 'ending',
-    name: 'Endings',
-    verb: 'Guess the ending',
-    icon: '♪',
+    name: 'Logos',
+    verb: 'Guess the cartoon',
+    icon: '▣',
     max: 15000,
     rounds: 3,
-    description: 'The credits roll. Keep guessing.',
+    description: 'A blurred title logo. Can you still read it?',
   },
   {
     id: 'anidle',
     name: 'Toondle',
-    verb: 'Find the anime',
+    verb: 'Find the cartoon',
     icon: '◈',
     max: 10000,
     rounds: 1,
-    description: 'Follow the year, studio, and tags to the answer.',
+    description: 'Follow the year, studio, network and tags to the answer.',
   },
 ];
 export const MAX_SCORE = 100000;
+/** Blur radius (px at 480 px width) of a Logos question before and after its clue. */
+export const COVER_BLUR = [22, 11];
 export const ZOOM = {
   id: 'zoom',
   name: 'Zoom',
-  verb: 'Guess the anime',
+  verb: 'Guess the cartoon',
   max: 30000,
   rounds: 3,
-  description: 'Guess the anime from a zoomed-in scene.',
+  description: 'Guess the cartoon from a zoomed-in scene.',
   loopOnly: true,
 };
 export const LOOP_CATEGORIES = [...CATEGORIES, ZOOM];
@@ -138,8 +140,9 @@ export const LEVELS = ['Easy', 'Medium', 'Hard'];
 export function eligible(entry, category) {
   if (category === 'screenshot' || category === 'zoom') return Boolean(entry.screenshots?.length);
   if (category === 'character') return Boolean(entry.characters?.length || (entry.characterImage && entry.character));
-  if (category === 'opening' || category === 'ending')
-    return Boolean(entry[category]?.audio || entry[category]?.video || entry[category]?.demo);
+  // ToonLoop: Posters (opening) shows textless poster art, Logos (ending) a blurred title logo.
+  if (category === 'opening') return Boolean(entry.opening?.images?.length);
+  if (category === 'ending') return Boolean(entry.ending?.image);
   return (
     Number.isFinite(entry.year) &&
     Number.isFinite(entry.score) &&
@@ -174,7 +177,7 @@ export function practiceCategories(entries) {
 export function createSession(mode, number, seed, items, packKey = 'starter', previous = null, practice = false) {
   const entries = items.map((item) => (typeof item === 'string' ? {id: item} : item)),
     ids = entries.map((a) => a.id);
-  if (ids.length < 4 || new Set(ids).size !== ids.length) throw new Error('At least four unique anime are required.');
+  if (ids.length < 4 || new Set(ids).size !== ids.length) throw new Error('At least four unique cartoons are required.');
   const real = items.some((a) => typeof a === 'object' && a.difficulty),
     random = rng(seed),
     games = {};

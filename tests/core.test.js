@@ -131,15 +131,12 @@ test('Invalid IDs and score ranges are rejected', () => {
 });
 
 const realPack = JSON.parse(readFileSync(new URL('../data/pool.json', import.meta.url)));
-test('Real-media pool validates and contains no demo tracks', () => {
+test('Cartoon pool validates and its Posters and Logos rounds use TMDB images', () => {
   validatePack(realPack);
-  for (const a of realPack.anime)
-    for (const kind of ['opening', 'ending'])
-      if (a[kind]) {
-        assert.equal(a[kind].demo, false);
-        assert.match(a[kind].audio, /^((assets\/media|media)\/|https:\/\/).+\.(mp3|ogg|webm)(\?.*)?$/);
-        assert.match(a[kind].video, /^((assets\/media|media)\/|https:\/\/).+\.(mp4|webm)(\?.*)?$/);
-      }
+  for (const a of realPack.anime) {
+    for (const src of a.opening?.images || []) assert.match(src, /^https:\/\/image\.tmdb\.org\/.+\.(jpg|png)$/);
+    if (a.ending) assert.match(a.ending.image, /^https:\/\/image\.tmdb\.org\/.+\.(png|svg|jpg)$/);
+  }
 });
 test('Every randomized loop contains Easy, Medium, Hard with valid real-media questions', () => {
   for (let i = 0; i < 200; i++) {
@@ -234,16 +231,6 @@ test('Toondle summary reveals only properties supported by guesses and tightens 
     {value: 'School', match: 'secondary'},
     {value: 'Hero', match: 'primary'},
   ]);
-});
-test('All music sources are full sequences with playback starting at zero', () => {
-  for (const a of realPack.anime)
-    for (const kind of ['opening', 'ending'])
-      if (a[kind]) {
-        assert.equal(a[kind].fullLength, true);
-        if (a[kind].audioDuration !== undefined) assert.ok(a[kind].audioDuration > 24);
-        if (a[kind].videoDuration !== undefined) assert.ok(a[kind].videoDuration > 24);
-        assert.equal(a[kind].videoStartFraction, 0);
-      }
 });
 test('Every Toondle candidate has a real synopsis, popular-character name and cover', async () => {
   const {eligible} = await import('../core.js');

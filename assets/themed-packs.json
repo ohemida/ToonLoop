@@ -2,7 +2,7 @@
   {
     "id": "2000s-classics",
     "name": "2000s classics",
-    "description": "Cartoon released from 2000 to 2009.",
+    "description": "Cartoons released from 2000 to 2009.",
     "filters": {
       "yearMin": 2000,
       "yearMax": 2009
@@ -10,29 +10,35 @@
     "ranked": true
   },
   {
-    "id": "shonen",
-    "name": "Shonen",
-    "description": "Cartoon tagged Shounen.",
+    "id": "films",
+    "name": "Animated films",
+    "description": "Feature-length animated films.",
     "filters": {
-      "tags": ["Shounen"]
+      "sources": [
+        "Cinema"
+      ]
     },
     "ranked": true
   },
   {
-    "id": "madhouse",
-    "name": "Madhouse spotlight",
-    "description": "Cartoon produced by Madhouse.",
+    "id": "cartoon-network",
+    "name": "Cartoon Network",
+    "description": "Cartoons that aired on Cartoon Network.",
     "filters": {
-      "studios": ["Madhouse"]
+      "sources": [
+        "Cartoon Network"
+      ]
     },
     "ranked": true
   },
   {
-    "id": "manga-adaptations",
-    "name": "Manga adaptations",
-    "description": "Cartoon adapted from manga.",
+    "id": "comedy",
+    "name": "Comedy hour",
+    "description": "Cartoons in the comedy genre.",
     "filters": {
-      "sources": ["Manga"]
+      "genres": [
+        "Comedy"
+      ]
     },
     "ranked": true
   }

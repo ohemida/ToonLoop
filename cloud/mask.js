@@ -3,7 +3,7 @@
 // the player has unlocked so far is included, as sealed links (see media.js). The browser looks the
 // placeholder up like a normal pool entry, so the game views work unchanged. Answered questions keep
 // their real id, so results show the right anime.
-import {compareAnime, maskTitle} from '../core.js';
+import {COVER_BLUR, compareAnime, maskTitle} from '../core.js';
 import {zoomPoint, zoomScale} from '../assets/zoom.js';
 import {mediaRef} from './media.js';
 
@@ -74,14 +74,23 @@ export function maskGame(game, category, context) {
       out.zoomCropped = true;
       out.screenshots = [];
       if (near) out.screenshots[frame] = image(entry.screenshots[frame], salt, {crop: [x, y, scale]});
-    } else if (category === 'opening' || category === 'ending') {
-      // Audio and video come straight from AnimeThemes, as before; only the current track is sent.
-      if (active && entry[category]) {
-        const {audio, video, videoWindow, fullLength, videoStartFraction, demo} = entry[category];
-        out[category] = {audio, video, videoWindow, fullLength, videoStartFraction, demo};
+    } else if (category === 'opening') {
+      // Posters: the first textless poster; the clue adds a second one (or the blurred titled poster when there is none).
+      const images = entry.opening?.images || [];
+      if (near && images[0]) {
+        out.opening = {images: [image(images[0], salt, {w: 1280})]};
+        if (active && game.hints.length) {
+          if (images[1]) out.opening.images.push(image(images[1], salt, {w: 1280}));
+          else out.cover = image(entry.cover, salt, {w: 300, blur: 10});
+        }
       }
-      if (active && category === 'ending' && game.hints.length)
-        out.cover = image(entry.cover, salt, {w: 300, blur: 14});
+    } else if (category === 'ending') {
+      // Logos: the title logo arrives already blurred by the server; the clue only lowers the blur.
+      if (near && entry.ending?.image)
+        out.ending = {
+          image: image(entry.ending.image, salt, {w: 480, blur: active && game.hints.length ? COVER_BLUR[1] : COVER_BLUR[0]}),
+          blurred: true,
+        };
     } else if (category === 'anidle') {
       const attempt = game.attempt || 1;
       out.feedback = Object.fromEntries(

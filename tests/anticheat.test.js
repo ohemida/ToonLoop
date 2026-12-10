@@ -54,7 +54,8 @@ test('unanswered questions are masked; answered ones show their anime', () => {
   const hinted = maskGame(session.games.screenshot, 'screenshot', context).media['masked:daily:screenshot:0'];
   assert.equal(hinted.screenshots.filter(Boolean).length, 3);
   assert.match(hinted.englishTitle, /^\S_*/);
-  assert.ok(!hinted.englishTitle.slice(1).match(/[A-Za-z]/), 'only first letters stay visible');
+  for (const word of hinted.englishTitle.split(/\s+/))
+    assert.ok(!word.slice(1).match(/[A-Za-z]/), 'only first letters stay visible');
   // After answering, the real id is back.
   session.games.screenshot.scores = [10000];
   assert.equal(maskGame(session.games.screenshot, 'screenshot', context).game.questions[0], real.questions[0]);
@@ -104,7 +105,7 @@ test('character questions hide names and character ids', () => {
   const slot = media[game.questions[0][0]];
   assert.equal(slot.characters[0].name, '');
   assert.equal(slot.characters[0].id, game.characterRefs[0][0]);
-  assert.ok(specOf(slot.characters[0].image).u.startsWith('https://s4.anilist.co/'));
+  assert.ok(specOf(slot.characters[0].image).u.startsWith('https://static.wikia.nocookie.net/'));
 });
 
 test('a masked session never contains an unanswered answer id', () => {

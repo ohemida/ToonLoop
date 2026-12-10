@@ -57,6 +57,7 @@ import {
   maskTitle,
   sessionCategories,
   sessionMax,
+  COVER_BLUR,
 } from './core.js';
 import {
   readState,
@@ -101,8 +102,9 @@ const CATEGORY_ICONS = {
   screenshot:
     '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
   character: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
-  opening: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
-  ending: '<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 6v3M5 10l2 2M19 10l-2 2"/>',
+  opening:
+    '<path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-.5-.3-.9-.3-1.4 0-.8.6-1.6 1.6-1.6H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16.5" cy="11" r="1"/>',
+  ending: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 17h5"/>',
   anidle:
     '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="m14 17.5 2 2 4-4"/>',
 };
@@ -393,7 +395,10 @@ function canUseMyList(mode) {
     (mode === 'infinity' ? myList.categories.length === CATEGORIES.length : myList.categories.length > 0)
   );
 }
+// My List imports an AniList watch list, which has no cartoon equivalent: ToonLoop keeps the code but hides it.
+const MY_LIST_ENABLED = false;
 function myListSettings() {
+  if (!MY_LIST_ENABLED) return '';
   const count = myList.owner === currentUser?.id ? myList.entries.length : 0;
   const message =
     myListNote ||
@@ -1355,7 +1360,7 @@ function subnav() {
 function shell(content) {
   const s = session(),
     count = completedCount(s);
-  return `<header class="sidebar" data-view="${view}"><div class="header-inner"><a class="brand" href="#" data-action="home"><img src="assets/mark.svg" alt="">Ani<span>Loop</span></a><span class="sidebar-caption">Your cartoon quiz</span><nav aria-label="categories">${(isLoop()
+  return `<header class="sidebar" data-view="${view}"><div class="header-inner"><a class="brand" href="#" data-action="home"><img src="assets/mark.svg" alt="">Toon<span>Loop</span></a><span class="sidebar-caption">Your game quiz</span><nav aria-label="categories">${(isLoop()
     ? CATEGORIES
     : sessionCategories(s)
   )
@@ -1409,7 +1414,7 @@ function modeToolbar() {
     ['challenge', 'Packs & Hardcore', view === 'challenge'],
   ];
   const loopCat = cat(selected || state.loopCategory);
-  const listMode = ['infinity', 'loop'].includes(state.mode) && !social.active && view !== 'archive';
+  const listMode = MY_LIST_ENABLED && ['infinity', 'loop'].includes(state.mode) && !social.active && view !== 'archive';
   const extra = listMode
     ? button(
         'my-list-toggle',
@@ -1624,7 +1629,7 @@ function dashboard() {
 function mediaNotice() {
   const entries = isMyList() ? myList.entries : pack.anime;
   const counts = catalogIndex(entries).counts;
-  return `<aside class="notice"><span>◉</span><span><strong>${entries.length} cartoons in the pool</strong> · ${counts.screenshot.reduce((a, b) => a + b, 0)} scene sets · ${counts.character.reduce((a, b) => a + b, 0)} characters · ${counts.opening.reduce((a, b) => a + b, 0) + counts.ending.reduce((a, b) => a + b, 0)} music tracks. Easy, Medium, and Hard are reshuffled every round. ${button('library', 'Explore the pool', '')}</span></aside>`;
+  return `<aside class="notice"><span>◉</span><span><strong>${entries.length} cartoons in the pool</strong> · ${counts.screenshot.reduce((a, b) => a + b, 0)} scene sets · ${counts.character.reduce((a, b) => a + b, 0)} characters · ${counts.opening.reduce((a, b) => a + b, 0) + counts.ending.reduce((a, b) => a + b, 0)} poster and logo questions. Easy, Medium, and Hard are reshuffled every round. ${button('library', 'Explore the pool', '')}</span></aside>`;
 }
 function field(name, label, list = 'anime', value = '') {
   return `<div class="field"><label for="${name}">${localize(label)}</label><input id="${name}" name="${name}" value="${esc(value)}" data-suggest="${list}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${name}-suggestions" autocomplete="off" placeholder="${t(list === 'character' ? 'game.name.placeholder' : 'game.title.placeholder')}"><div class="suggestions" id="${name}-suggestions" role="listbox" hidden></div></div>`;
@@ -1750,30 +1755,37 @@ function mediaElement(m, videoUnlocked, mode = 'audio', cover = null) {
     return `<div class="video-hint-layout ${selected === 'ending' ? 'with-cover' : ''}">${selected === 'ending' && cover ? `<figure class="ending-cover"><img id="${hintResource(cover, 'cover')}" alt="Blurred cover clue"><figcaption>Cover clue</figcaption></figure>` : ''}<div class="media-player"><div class="video-viewport" data-action="media-toggle" title="Click to play or pause"><video class="quiz-video" preload="metadata" playsinline data-start="zero" id="${hintResource(m.video, selected, selected === 'opening' ? m.videoWindow : undefined)}" aria-label="Blurred video clue"></video></div><p class="hint-processing" role="status">Preparing video… You can keep listening to the full audio.</p><div class="video-controls">${button('media-toggle', '▶', 'media-play', 'aria-label="Play video"')}<input id="video-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Video position"><span id="video-time" class="media-time">0:00</span><label class="volume-label" for="video-volume" aria-label="Video volume">♪</label><input id="video-volume" type="range" min="0" max="1" step="0.01" value="${savedVolume()}" aria-label="Video volume">${button('media-fullscreen', '⛶', 'media-fullscreen', 'aria-label="Fullscreen video"')}</div>${selected === 'opening' ? '<p class="video-window-note" role="status">Loading video window…</p>' : ''}</div></div>`;
   return `<div class="music-stage full-audio" id="music-stage"><audio controls preload="metadata" controlslist="nodownload" src="${esc(m.audio || m.video)}" aria-label="Full music track"></audio></div>`;
 }
+// ToonLoop: the two former music categories are image rounds. Posters (opening) shows textless poster art and its
+// clue adds a second poster (or the blurred titled poster); Logos (ending) shows a blurred title logo and its clue sharpens it.
+// Ranked questions arrive already blurred by the server (`blurred`), so CSS only blurs local rounds.
 function musicView(g) {
   const a = anime(g.questions[g.index]),
     submitted = g.scores.length > g.index,
-    m = a[selected],
     hasHint = g.hints.length > 0,
-    mode = g.musicMode || 'audio',
-    protectedHintsAvailable = Boolean(m?.video);
-  if (challengeUI.hardcore())
-    return `${mediaElement(m, false)}${!submitted ? `<form class="answer-form" data-form="anime"><div class="form-line">${field('answer', 'Which cartoon is this track from?')}<button class="btn" type="submit">${t('game.answer.check')}</button></div><div class="form-actions">${button('giveup', 'Give up', 'btn ghost small')}</div></form>` : ''}`;
-  if (!clientHints && m?.video && !submitted && !hasHint && mode === 'audio')
-    requestHint({source: m.video, kind: selected, window: m.videoWindow}).catch(() => {});
-  const controls = protectedHintsAvailable
-    ? button(
-        hasHint ? 'music-mode:video' : 'hint:1',
-        hasHint
-          ? hintLabel('Video clue', mode === 'video' ? 'Showing' : 'Watch', 'used')
-          : hintLabel('Video clue', submitted ? 'Not used' : 'Costs 2,500'),
-        mode === 'video' ? 'unlocked' : '',
-        submitted && !hasHint ? 'disabled' : '',
-      )
-    : button('music-mode:audio', 'No video clue for this track', 'unlocked', 'disabled');
-  return `${mediaElement(m, hasHint && protectedHintsAvailable, mode, a.cover)}<div class="hint-buttons music-mode-buttons">${button('music-mode:audio', hintLabel('Audio only', mode === 'audio' ? 'Playing' : 'Listen'), mode === 'audio' ? 'unlocked' : '')}${controls}</div>${!submitted ? `<form class="answer-form" data-form="anime"><div class="form-line">${field('answer', 'Which cartoon is this track from?')}<button class="btn" type="submit">${t('game.answer.check')}</button></div><div class="form-actions"><span class="subtle">${fmt(roundScore(selected, {correct: true, hints: g.hints.length}))} points available · complete audio track</span>${button('giveup', 'Give up', 'btn ghost small')}</div></form>` : ''}`;
+    hardcore = challengeUI.hardcore(),
+    open = hasHint || submitted;
+  let stage, clue;
+  if (selected === 'opening') {
+    const images = a.opening?.images || [];
+    const cover = open && !images[1] ? a.cover : null;
+    stage = images[0]
+      ? `<div class="image-round artwork-round"><img class="image-round-main" ${fastSrc(images[0], 1280, esc)} decoding="async" alt="Mystery poster">${open && images[1] ? `<img class="image-round-extra" ${fastSrc(images[1], 1280, esc)} decoding="async" alt="Second poster clue">` : ''}${cover ? `<figure class="image-round-cover"><img ${fastSrc(cover, 300, esc)} style="${submitted || a.masked ? '' : 'filter:blur(10px)'}" alt="Blurred poster clue"><figcaption>Poster clue</figcaption></figure>` : ''}</div>`
+      : `<p class="media-error">${t('game.track.none')}</p>`;
+    clue = hasHint ? hintLabel('Poster clue', 'Used', 'used') : hintLabel('Poster clue', submitted ? 'Not used' : 'Costs 2,500');
+  } else {
+    const src = a.ending?.image;
+    const blur = submitted || a.ending?.blurred ? 0 : COVER_BLUR[hasHint ? 1 : 0];
+    stage = src
+      ? `<div class="image-round cover-round logo-round"><img class="image-round-cover-main" ${fastSrc(src, 480, esc)} decoding="async" style="${blur ? `filter:blur(${blur}px)` : ''}" alt="Blurred title logo"></div>`
+      : `<p class="media-error">${t('game.track.none')}</p>`;
+    clue = hasHint ? hintLabel('Sharper logo', 'Used', 'used') : hintLabel('Sharper logo', submitted ? 'Not used' : 'Costs 2,500');
+  }
+  const hints = hardcore
+    ? ''
+    : `<div class="hint-buttons">${button('hint:1', clue, hasHint ? 'unlocked' : '', submitted || hasHint ? 'disabled' : '')}</div>`;
+  return `${stage}${hints}${!submitted ? `<form class="answer-form" data-form="anime"><div class="form-line">${field('answer', 'Which cartoon is this?')}<button class="btn" type="submit">${t('game.answer.check')}</button></div><div class="form-actions"><span class="subtle">${fmt(roundScore(selected, {correct: true, hints: g.hints.length}))} points available</span>${button('giveup', 'Give up', 'btn ghost small')}</div></form>` : ''}`;
 }
-const ANIDLE_MILESTONES = {13: 'Cover', 18: 'Synopsis', 22: 'Character'};
+const ANIDLE_MILESTONES = {13: 'Cover', 18: 'Summary', 22: 'Final clue'};
 function anidleTrack(g) {
   const next = clueTarget(g.attempt),
     caption = g.done
@@ -1817,7 +1829,7 @@ function anidleGuessRow(guess, target) {
     r = compareAnime(a, target),
     arrow = (sign) => (sign > 0 ? '▲' : sign < 0 ? '▼' : ''),
     dir = (sign, up, down) => (sign > 0 ? `target is ${up}` : sign < 0 ? `target is ${down}` : 'exact match');
-  return `<tr class="anidle-row ${sameSeries(a, target) ? 'is-correct' : ''}"><th scope="row"><span class="guess-no">#${guess.attempt}</span>${titleMarkup(a)}</th><td>${anidleCellLabel('year')}${anidlePill(a.year ?? '—', r.year === 0 ? 'hit' : 'miss', arrow(r.year), dir(r.year, 'later', 'earlier'))}</td><td>${anidleCellLabel('studio')}${anidlePill(esc(a.studio || '—'), r.studio ? 'hit' : 'miss')}</td><td>${anidleCellLabel('source')}${anidlePill(esc(a.source || '—'), r.source ? 'hit' : 'miss')}</td><td>${anidleCellLabel('rating')}${r.score === null ? anidlePill(a.score ?? '—', 'unknown') : anidlePill(a.score, r.score === 0 ? 'hit' : 'miss', arrow(r.score), dir(r.score, 'higher', 'lower'))}<small class="score-source">${esc(a.scoreSource || 'MyAnimeList')}</small></td><td>${anidleCellLabel('genres')}${anidleChipList(r.genres.map((t) => [t.value, t.match ? 'hit' : 'miss']))}</td><td>${anidleCellLabel('tags')}${anidleChipList(r.tags.map((t) => [t.value, t.match === 'primary' ? 'hit' : t.match === 'secondary' ? 'near' : 'miss']))}</td></tr>`;
+  return `<tr class="anidle-row ${sameSeries(a, target) ? 'is-correct' : ''}"><th scope="row"><span class="guess-no">#${guess.attempt}</span>${titleMarkup(a)}</th><td>${anidleCellLabel('year')}${anidlePill(a.year ?? '—', r.year === 0 ? 'hit' : 'miss', arrow(r.year), dir(r.year, 'later', 'earlier'))}</td><td>${anidleCellLabel('studio')}${anidlePill(esc(a.studio || '—'), r.studio ? 'hit' : 'miss')}</td><td>${anidleCellLabel('source')}${anidlePill(esc(a.source || '—'), r.source ? 'hit' : 'miss')}</td><td>${anidleCellLabel('rating')}${r.score === null ? anidlePill(a.score ?? '—', 'unknown') : anidlePill(a.score, r.score === 0 ? 'hit' : 'miss', arrow(r.score), dir(r.score, 'higher', 'lower'))}<small class="score-source">${esc(a.scoreSource || 'TMDB')}</small></td><td>${anidleCellLabel('genres')}${anidleChipList(r.genres.map((t) => [t.value, t.match ? 'hit' : 'miss']))}</td><td>${anidleCellLabel('tags')}${anidleChipList(r.tags.map((t) => [t.value, t.match === 'primary' ? 'hit' : t.match === 'secondary' ? 'near' : 'miss']))}</td></tr>`;
 }
 function anidleView(g) {
   const hardcore = challengeUI.hardcore();
@@ -1942,7 +1954,7 @@ function libraryView() {
   const pageButtons = [...new Set([1, libraryPage - 1, libraryPage, libraryPage + 1, pages])]
     .filter((n) => n >= 1 && n <= pages)
     .sort((a, b) => a - b);
-  return `<section class="pool-heading"><div><span class="mode-label">Media pool</span><h1>${t('library.title')}</h1><p>Browse the scenes, characters and music behind your rounds. Heads-up: this page shows answers.</p></div><div class="pool-totals"><div><strong>${fmt(pack.anime.length)}</strong><span>cartoon</span></div><div><strong>${fmt(sum(counts.screenshot))}</strong><span>scene sets</span></div><div><strong>${fmt(sum(counts.character))}</strong><span>characters</span></div><div><strong>${fmt(sum(counts.opening) + sum(counts.ending))}</strong><span>tracks</span></div></div></section><div class="pool-toolbar"><div class="pool-search-field"><span aria-hidden="true">⌕</span><input id="library-search" type="search" value="${esc(libraryQuery)}" placeholder="Search a title, alias or character" autocomplete="off" aria-label="Search cartoons or characters"></div><label class="pool-select"><span>${t('pool.genre')}</span><select id="library-genre"><option value="all">${t('pool.genre.all')}</option>${libraryGenres()
+  return `<section class="pool-heading"><div><span class="mode-label">Media pool</span><h1>${t('library.title')}</h1><p>Browse the scenes, characters and music behind your rounds. Heads-up: this page shows answers.</p></div><div class="pool-totals"><div><strong>${fmt(pack.anime.length)}</strong><span>cartoons</span></div><div><strong>${fmt(sum(counts.screenshot))}</strong><span>scene sets</span></div><div><strong>${fmt(sum(counts.character))}</strong><span>characters</span></div><div><strong>${fmt(sum(counts.opening) + sum(counts.ending))}</strong><span>posters &amp; logos</span></div></div></section><div class="pool-toolbar"><div class="pool-search-field"><span aria-hidden="true">⌕</span><input id="library-search" type="search" value="${esc(libraryQuery)}" placeholder="Search a title, alias or character" autocomplete="off" aria-label="Search games or characters"></div><label class="pool-select"><span>${t('pool.genre')}</span><select id="library-genre"><option value="all">${t('pool.genre.all')}</option>${libraryGenres()
     .map((g) => `<option value="${esc(g)}" ${libraryGenre === g ? 'selected' : ''}>${esc(g)}</option>`)
     .join(
       '',

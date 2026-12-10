@@ -122,7 +122,10 @@ export function validatePack(pack) {
           w.endFraction > w.startFraction;
         if (!seconds && !fractions) throw new Error('Invalid video window: ' + a.id);
       }
-      if (!m.demo && !safeURL(m.audio) && !safeURL(m.video)) throw new Error(`Missing ${key} source: ${a.id}`);
+      const images = key === 'opening' ? m.images : m.image ? [m.image] : null;
+      const hasImages = Array.isArray(images) && images.length > 0 && images.every(safeURL);
+      if (!m.demo && !safeURL(m.audio) && !safeURL(m.video) && !hasImages)
+        throw new Error(`Missing ${key} source: ${a.id}`);
       if (
         m.demo &&
         (!Array.isArray(m.notes) ||

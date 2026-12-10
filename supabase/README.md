@@ -29,7 +29,7 @@ The GitHub workflow `.github/workflows/deploy-supabase.yml` deploys only this fu
 2. In **Settings → Secrets and variables → Actions**, add `SUPABASE_ACCESS_TOKEN` with a Supabase personal access token. Keep it secret; never paste it into source or chat.
 3. Run **Actions → Deploy ToonLoop Supabase function → Run workflow**.
 
-Alternatively, install the Supabase CLI and run `supabase login` followed by `supabase functions deploy toonloop --project-ref adxwsbaztwgjzvynobad` from the repository root. No deploy can happen until one of these authenticated paths is available.
+Alternatively, install the Supabase CLI and run `supabase login` followed by `supabase functions deploy toonloop --project-ref bqcerasojonmbqwbherf` from the repository root. No deploy can happen until one of these authenticated paths is available.
 
 For a different frontend host, configure the exact origin in Supabase Edge Function secret `TOONLOOP_ALLOWED_ORIGINS`, comma-separated. The default allows `https://ohemida.github.io` and `http://localhost:8098`.
 
@@ -75,7 +75,7 @@ Edge Function. It applies the new season cutoff to the public and friends rankin
 
 ## Masked ranked questions
 
-The hosted Daily, signed-in Infinity, ranked packs, Hardcore and Duels never send unanswered cartoon ids to the browser
+The hosted Daily, signed-in Infinity, ranked packs, Hardcore and Duels never send unanswered game ids to the browser
 (`cloud/mask.js`). Their images are served by the same function at `/functions/v1/toonloop/media/<token>`,
 where the token is an encrypted request (`cloud/media.js`, key derived from `TOONLOOP_DAILY_SECRET`). Images
 are resized, cropped (Zoom) or blurred by wsrv.nl; AniList images are fetched by the function itself.

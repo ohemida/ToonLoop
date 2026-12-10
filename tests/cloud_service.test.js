@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {CloudService, INFINITY_SEASON_START} from '../cloud/service.js';
-import {CATEGORIES, createSession, sessionCategories, totalScore} from '../core.js';
+import {CATEGORIES, createSession, eligible, sessionCategories, totalScore} from '../core.js';
 import {COSMETICS, GameError} from '../cloud/engine.js';
 import {sealMediaLinks} from '../cloud/media.js';
 import {CloudRepository} from '../cloud/store.js';
@@ -111,7 +111,7 @@ function validRun() {
     games = {};
   for (const category of ['screenshot', 'opening', 'ending']) {
     const selected = anime
-      .filter((a) => (category === 'screenshot' ? a.screenshots?.length : a[category]?.audio || a[category]?.video))
+      .filter((a) => eligible(a, category))
       .slice(0, 3);
     games[category] = {
       done: true,

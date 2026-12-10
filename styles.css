@@ -11504,3 +11504,73 @@ dialog.scene-dialog .dialog-head {
   font-weight: 600;
   box-shadow: none;
 }
+
+/* ToonLoop image rounds: Artwork (official art, optional second piece or cover clue) and Covers (blurred box art). */
+.image-round {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.image-round img {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--radius, 16px);
+}
+.image-round-main,
+.image-round-extra {
+  max-height: min(62vh, 560px);
+  object-fit: contain;
+}
+.image-round-extra {
+  max-width: calc(50% - 7px);
+}
+.artwork-round:has(.image-round-extra) .image-round-main {
+  max-width: calc(50% - 7px);
+}
+.image-round-cover {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+.image-round-cover img {
+  width: 160px;
+  overflow: hidden;
+}
+.image-round-cover figcaption {
+  font-size: 0.8rem;
+  color: var(--muted, #a6a2ab);
+}
+.cover-round {
+  overflow: hidden;
+  border-radius: var(--radius, 16px);
+  width: fit-content;
+  margin-inline: auto;
+}
+.image-round-cover-main {
+  width: min(360px, 80vw);
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  transform: scale(1.06);
+}
+@media (max-width: 640px) {
+  .image-round-extra,
+  .artwork-round:has(.image-round-extra) .image-round-main {
+    max-width: 100%;
+  }
+}
+/* ToonLoop: title logos are transparent PNGs, so they sit on a neutral card and are never cropped. */
+.logo-round {
+  background: #d9d4cc;
+  padding: 28px;
+}
+.logo-round .image-round-cover-main {
+  width: min(440px, 80vw);
+  aspect-ratio: auto;
+  max-height: 260px;
+  object-fit: contain;
+  transform: none;
+}
