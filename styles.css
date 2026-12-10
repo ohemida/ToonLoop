@@ -11618,3 +11618,164 @@ dialog.scene-dialog .dialog-head {
   -webkit-text-stroke: 1px #111;
   text-shadow: 2px 2px 0 #111;
 }
+
+/* Iconic nods: shapes and colours that recall famous toons, without names or logos. */
+.frame-tl-donut {
+  position: relative;
+  box-shadow: 0 0 0 calc(8.5 * var(--frame-unit)) #d9a05b;
+}
+.frame-tl-donut::before {
+  content: '';
+  position: absolute;
+  inset: calc(-6 * var(--frame-unit));
+  border-radius: 50%;
+  padding: calc(6 * var(--frame-unit));
+  background: radial-gradient(circle, #ffe14d 0 1.3px, transparent 1.8px) 0 0 / 9px 9px, radial-gradient(circle, #4fd1ff 0 1.3px, transparent 1.8px) 4px 5px / 11px 11px, radial-gradient(circle, #fff 0 1.1px, transparent 1.6px) 7px 2px / 13px 13px, #ff79b8;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.frame-tl-portal {
+  position: relative;
+  box-shadow: 0 0 calc(14 * var(--frame-unit)) rgba(125, 255, 59, 0.55);
+}
+.frame-tl-portal::before {
+  content: '';
+  position: absolute;
+  inset: calc(-6 * var(--frame-unit));
+  border-radius: 50%;
+  padding: calc(6 * var(--frame-unit));
+  background: conic-gradient(#e8ff9a, #2fd04a, #b5ff3b, #1fa83c, #e8ff9a);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: iconic-spin 4s linear infinite;
+}
+.frame-tl-sponge {
+  position: relative;
+}
+.frame-tl-sponge::before {
+  content: '';
+  position: absolute;
+  inset: calc(-6 * var(--frame-unit));
+  border-radius: 50%;
+  padding: calc(6 * var(--frame-unit));
+  background: radial-gradient(circle, #b8a000 0 2px, transparent 2.6px) 0 0 / 11px 9px, radial-gradient(circle, #c9b400 0 1.4px, transparent 2px) 5px 4px / 11px 9px, #fff35c;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.frame-tl-rings {
+  position: relative;
+  box-shadow: 0 0 calc(10 * var(--frame-unit)) rgba(224, 42, 42, 0.45);
+}
+.frame-tl-rings::before {
+  content: '';
+  position: absolute;
+  inset: calc(-7 * var(--frame-unit));
+  border-radius: 50%;
+  padding: calc(7 * var(--frame-unit));
+  background: repeating-radial-gradient(circle, #8b0000 0 2px, #e02a2a 2px 4px, #ff7a3d 4px 6px);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.frame-tl-slime {
+  position: relative;
+}
+.frame-tl-slime::before {
+  content: '';
+  position: absolute;
+  inset: calc(-5 * var(--frame-unit));
+  border-radius: 50%;
+  padding: calc(5 * var(--frame-unit));
+  background: linear-gradient(180deg, #b6ff4a, #6fd21b);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.frame-tl-slime::after {
+  content: '';
+  position: absolute;
+  line-height: 1;
+  pointer-events: none;
+  left: 18%; bottom: -26%; width: 64%; height: 30%; background: radial-gradient(circle at 15% 0, #6fd21b 0 22%, transparent 24%), radial-gradient(circle at 50% 0, #6fd21b 0 34%, transparent 36%), radial-gradient(circle at 85% 0, #6fd21b 0 20%, transparent 22%);
+}
+.frame-tl-triangle {
+  position: relative;
+  box-shadow: 0 0 calc(12 * var(--frame-unit)) rgba(244, 194, 13, 0.45);
+}
+.frame-tl-triangle::before {
+  content: '';
+  position: absolute;
+  inset: calc(-4 * var(--frame-unit));
+  border-radius: 50%;
+  padding: calc(4 * var(--frame-unit));
+  background: linear-gradient(135deg, #fff3a0, #f4c20d 50%, #9c7a00);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.frame-tl-triangle::after {
+  content: '◬';
+  position: absolute;
+  line-height: 1;
+  pointer-events: none;
+  left: 50%; top: -48%; transform: translateX(-50%); color: #f4c20d; font-size: 0.75em; text-shadow: 0 0 6px rgba(244, 194, 13, 0.8);
+}
+.tl-name-slime {
+  color: #8ff02a;
+}
+.tl-name-frosting {
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  background-image: linear-gradient(90deg, #ff79b8, #ffc2dd, #ff4f9a);
+}
+.tl-banner-sky {
+  --banner:
+    radial-gradient(ellipse 20% 16% at 18% 36%, #fff 60%, transparent 63%),
+    radial-gradient(ellipse 14% 12% at 30% 30%, #fff 60%, transparent 63%),
+    radial-gradient(ellipse 20% 15% at 74% 62%, #fff 60%, transparent 63%),
+    radial-gradient(ellipse 12% 10% at 85% 56%, #fff 60%, transparent 63%),
+    linear-gradient(180deg, #2f7fe0, #a8d8ff);
+}
+.tl-banner-lagoon {
+  --banner:
+    radial-gradient(circle at 18% 32%, #ffffffb0 0 4px, #8fd6c8 5px 12px, transparent 13px),
+    radial-gradient(circle at 66% 24%, #ffffffb0 0 4px, #c8e8a0 5px 12px, transparent 13px),
+    radial-gradient(circle at 42% 76%, #ffffffb0 0 4px, #f5c4e0 5px 12px, transparent 13px),
+    radial-gradient(circle at 88% 70%, #ffffffb0 0 3px, #8fd6c8 4px 10px, transparent 11px),
+    linear-gradient(180deg, #2aa6d8, #1b6fa8);
+}
+.tl-banner-portal {
+  --banner:
+    radial-gradient(circle at 72% 50%, #e8ff9a 0 6%, #7dff3b 13%, #1fa83c 24%, transparent 40%),
+    linear-gradient(135deg, #0b1a12, #14261a);
+}
+
+@keyframes iconic-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*='frame-gl-']::before,
+  [class*='frame-tl-']::before,
+  [class*='frame-al-']::before {
+    animation: none !important;
+  }
+}
+.celebration.tl-effect-portal span {
+  top: 42vh;
+  left: 50vw;
+  animation-name: celebrate-burst;
+  animation-duration: 1.4s;
+}
+.frame-tl-triangle::after {
+  left: auto;
+  right: -18%;
+  top: -18%;
+  transform: none;
+  font-size: 0.7em;
+}

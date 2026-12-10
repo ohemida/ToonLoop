@@ -54,6 +54,12 @@ export const COSMETICS = [
     ['aurora', 'Rainbow wash', 5500],
     ['holo', 'Collector’s cel', 7500],
     ['galaxy', 'Space toon', 10000],
+    ['tl-donut', 'Pink-glazed donut', 1800],
+    ['tl-portal', 'Portal swirl', 2800],
+    ['tl-sponge', 'Sea sponge', 1500],
+    ['tl-rings', 'Closing rings', 3500],
+    ['tl-slime', 'Slime drip', 2200],
+    ['tl-triangle', 'Mystery triangle', 4500],
   ].map(item('frame')),
   ...[
     ['title-rookie', 'Saturday Morning', 0],
@@ -62,6 +68,10 @@ export const COSMETICS = [
     ['title-otaku', 'Certified Toonie', 1200],
     ['title-sensei', 'Animation Buff', 2800],
     ['title-legend', 'Loop Legend', 6500],
+    ['tl-title-ready', 'I’m Ready!', 400],
+    ['tl-title-math', 'Mathematical!', 900],
+    ['tl-title-shorts', 'Eat My Shorts', 1500],
+    ['tl-title-bear', 'Smarter Than the Average', 2200],
   ].map(item('title')),
   ...[
     ['name-sakura', 'Bubblegum pink', 300],
@@ -69,6 +79,8 @@ export const COSMETICS = [
     ['name-gold', 'Golden ticket', 1200],
     ['name-sunset', 'Cartoon sunset', 2500],
     ['name-aurora', 'Rainbow shimmer', 6000],
+    ['tl-name-slime', 'Slime green', 400],
+    ['tl-name-frosting', 'Frosting pink', 800],
   ].map(item('name')),
   ...[
     ['banner-dusk', 'Evening credits', 350],
@@ -76,12 +88,18 @@ export const COSMETICS = [
     ['banner-manga', 'Comic burst', 1600],
     ['banner-city', 'Toon town', 2800],
     ['banner-stars', 'Space toon', 5000],
+    ['tl-banner-sky', 'Opening sky', 1800],
+    ['tl-banner-lagoon', 'Flower-sky lagoon', 2600],
+    ['tl-banner-portal', 'Portal green', 3400],
   ].map(item('banner')),
   ...[
     ['effect-sparkle', 'Twinkle', 500],
     ['effect-sakura', 'Comic pow', 1200],
     ['effect-confetti', 'Confetti', 2500],
     ['effect-fireworks', 'Grand finale', 5500],
+    ['tl-effect-bubbles', 'Bubble blower', 1800],
+    ['tl-effect-donuts', 'Donut drop', 2600],
+    ['tl-effect-portal', 'Portal zap', 3800],
   ].map(item('effect')),
 ];
 export function normalizeSlots(value) {

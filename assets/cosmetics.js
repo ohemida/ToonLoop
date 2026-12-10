@@ -88,6 +88,18 @@ export const COSMETIC_ITEMS = [
     price: 5500,
     description: 'Fireworks before the credits roll.',
   },
+  {id: 'tl-title-ready', type: 'title', name: 'I’m Ready!', price: 400, description: 'Every single morning.'},
+  {id: 'tl-title-math', type: 'title', name: 'Mathematical!', price: 900, description: 'Algebraic, even.'},
+  {id: 'tl-title-shorts', type: 'title', name: 'Eat My Shorts', price: 1500, description: 'Said with a slingshot in hand.'},
+  {id: 'tl-title-bear', type: 'title', name: 'Smarter Than the Average', price: 2200, description: 'Picnic baskets beware.'},
+  {id: 'tl-name-slime', type: 'name', name: 'Slime green', price: 400, description: 'Fresh from the bucket.'},
+  {id: 'tl-name-frosting', type: 'name', name: 'Frosting pink', price: 800, description: 'Sweet pink with a sugary shine.'},
+  {id: 'tl-banner-sky', type: 'banner', name: 'Opening sky', price: 1800, description: 'Blue sky and fluffy clouds before the couch.'},
+  {id: 'tl-banner-lagoon', type: 'banner', name: 'Flower-sky lagoon', price: 2600, description: 'Flower clouds over a bright lagoon.'},
+  {id: 'tl-banner-portal', type: 'banner', name: 'Portal green', price: 3400, description: 'A green portal opening in the dark.'},
+  {id: 'tl-effect-bubbles', type: 'effect', name: 'Bubble blower', price: 1800, description: 'Bubbles float across the screen.'},
+  {id: 'tl-effect-donuts', type: 'effect', name: 'Donut drop', price: 2600, description: 'Pink donuts rain from the sky.'},
+  {id: 'tl-effect-portal', type: 'effect', name: 'Portal zap', price: 3800, description: 'A green burst from another dimension.'},
 ];
 
 const byId = new Map(COSMETIC_ITEMS.map((item) => [item.id, item]));
@@ -106,6 +118,9 @@ export function nameMarkup(username, look = {}, esc) {
 export const bannerClass = (look) => (valid(look?.banner, 'banner') ? ` has-banner ${look.banner}` : '');
 
 const PARTICLES = {
+  'tl-effect-bubbles': {count: 26, glyphs: ['○', '◯'], colors: ['#bdeeff', '#7fdcff', '#ffffff']},
+  'tl-effect-donuts': {count: 24, glyphs: ['◎'], colors: ['#ff79b8', '#ffc2dd', '#d9a05b']},
+  'tl-effect-portal': {count: 32, glyphs: ['✺', '✹', '✦'], colors: ['#7dff3b', '#e8ff9a', '#2fd04a']},
   'effect-sparkle': {count: 22, glyphs: ['✦', '✧', '⋆'], colors: ['#fff6c9', '#ffe08a', '#ffffff']},
   'effect-sakura': {count: 14, glyphs: ['POW!', 'BAM!', 'ZAP!', 'BOING!'], colors: ['#ffe14d', '#ff5a3c', '#4fd1ff', '#ff7ad1']},
   'effect-confetti': {

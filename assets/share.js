@@ -7,6 +7,12 @@ const URL = 'https://ohemida.github.io/ToonLoop/';
 const GLYPHS = {correct: '🟩', clue: '🟨', wrong: '⬛'};
 const BLOCKS = {correct: '#49ac77', clue: '#e8b74e', wrong: '#383541'};
 const FRAME_COLOURS = {
+  'tl-donut': ['#ff79b8', '#d9a05b'],
+  'tl-portal': ['#7dff3b', '#1fa83c'],
+  'tl-sponge': ['#fff35c', '#b8a000'],
+  'tl-rings': ['#e02a2a', '#ff7a3d'],
+  'tl-slime': ['#8ff02a', '#6fd21b'],
+  'tl-triangle': ['#f4c20d', '#fff3a0'],
   classic: ['#65516f'],
   silver: ['#c5c6d3', '#7d828d'],
   orbit: ['#a78bb5', '#705c7c'],
@@ -21,7 +27,7 @@ const FRAME_COLOURS = {
   holo: ['#9affe1', '#9af5c2', '#f4bbff'],
   galaxy: ['#5b4bd6', '#8e7cff'],
 };
-const FRAME_GLYPHS = {starlit: '✦', fern: '❧', lunar: '☾', sakura: '✿', ember: '♛', galaxy: '✦'};
+const FRAME_GLYPHS = {starlit: '✦', fern: '❧', lunar: '☾', sakura: '✿', ember: '♛', galaxy: '✦', 'tl-donut': '◎', 'tl-portal': '✺', 'tl-sponge': '◌', 'tl-rings': '◉', 'tl-slime': '●', 'tl-triangle': '◬'};
 const NAME_COLOURS = {
   'name-sakura': ['#ffb3d1'],
   'name-ice': ['#9fe8ff'],

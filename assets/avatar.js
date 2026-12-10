@@ -12,6 +12,12 @@ export const FRAMES = [
   {id: 'aurora', name: 'Rainbow wash', description: 'Colours that wash across like a title card.', price: 5500},
   {id: 'holo', name: 'Collector’s cel', description: 'The shine of a rare production cel.', price: 7500},
   {id: 'galaxy', name: 'Space toon', description: 'A deep-space ring with orbiting stars.', price: 10000},
+  {id: 'tl-donut', name: 'Pink-glazed donut', description: 'Pink frosting with sprinkles. Mmm.', price: 1800},
+  {id: 'tl-portal', name: 'Portal swirl', description: 'A green portal swirling around your picture.', price: 2800},
+  {id: 'tl-sponge', name: 'Sea sponge', description: 'Yellow, square-ish and full of holes.', price: 1500},
+  {id: 'tl-rings', name: 'Closing rings', description: 'Red rings that close the show.', price: 3500},
+  {id: 'tl-slime', name: 'Slime drip', description: 'Green slime, dripping straight down.', price: 2200},
+  {id: 'tl-triangle', name: 'Mystery triangle', description: 'A one-eyed triangle keeps watch.', price: 4500},
 ];
 
 const frames = new Set(FRAMES.map(({id}) => id));
