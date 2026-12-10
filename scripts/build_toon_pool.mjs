@@ -200,6 +200,37 @@ const entries = details
   .filter(Boolean)
   .sort((a, b) => b.d.vote_count - a.d.vote_count);
 
+// Series: films of one TMDB collection (Mulan + Mulan II, Toy Story 1–4) and series or films that share a small
+// Fandom wiki (a show and its film). Umbrella wikis (Disney, Pixar…) cover too much and are ignored.
+const parent = new Map();
+const find = (x) => (parent.get(x) === x ? x : (parent.set(x, find(parent.get(x))), parent.get(x)));
+const union = (a, b) => parent.set(find(a), find(b));
+const keyOf = (d) => d.kind + d.id;
+for (const {d} of entries) parent.set(keyOf(d), keyOf(d));
+const link = (groups) => {
+  for (const members of groups.values()) for (const m of members.slice(1)) union(members[0], m);
+};
+const byCollection = new Map(),
+  byWiki = new Map();
+for (const {d} of entries) {
+  const collection = d.belongs_to_collection?.id;
+  if (collection) byCollection.set(collection, [...(byCollection.get(collection) || []), keyOf(d)]);
+  const wiki = wikis[d.external_ids?.wikidata_id];
+  if (wiki) byWiki.set(wiki, [...(byWiki.get(wiki) || []), keyOf(d)]);
+}
+link(byCollection);
+link(new Map([...byWiki].filter(([, members]) => members.length <= 4)));
+const titleByKey = new Map(entries.map(({d, title}) => [keyOf(d), title]));
+const seriesOf = new Map();
+for (const {d} of entries) seriesOf.set(find(keyOf(d)), [...(seriesOf.get(find(keyOf(d))) || []), keyOf(d)]);
+// A character counts for every cartoon whose cast lists the same wiki page, and only for those.
+const appearances = new Map();
+for (const {d} of entries)
+  for (const c of portraits[keyOf(d)] || []) {
+    const id = c.wiki + ':' + c.title;
+    appearances.set(id, [...new Set([...(appearances.get(id) || []), titleByKey.get(keyOf(d))])]);
+  }
+
 const anime = entries.map(({d, title, scenes}, i) => {
   const level = tercile(i, entries.length);
   const year = Number(String(d.first_air_date || d.release_date || '').slice(0, 4)) || null;
@@ -216,6 +247,7 @@ const anime = entries.map(({d, title, scenes}, i) => {
       aliases: [...new Set([c.name, c.title])],
       image: c.image,
       difficulty: null,
+      works: appearances.get(c.wiki + ':' + c.title) || [title],
     }));
   const posters = textless(d.images?.posters)
     .map((p) => p.file_path)
@@ -244,6 +276,11 @@ const anime = entries.map(({d, title, scenes}, i) => {
     popularCharacter: cast[0]?.name || maskTitle(title),
     clueSource: `https://www.themoviedb.org/${d.kind}/${d.id}`,
   };
+  const members = seriesOf.get(find(keyOf(d))) || [];
+  if (members.length > 1) {
+    entry.series = 'ts-' + find(keyOf(d));
+    entry.seriesTitles = members.filter((m) => m !== keyOf(d)).map((m) => titleByKey.get(m));
+  }
   if (posters.length) entry.opening = {images: posters, difficulty: level};
   if (logo) entry.ending = {image: tmdbImage(logo.file_path, 'w500'), difficulty: level};
   if (cast[0]) {
@@ -272,5 +309,5 @@ await writeFile(
 );
 const count = (fn) => anime.filter(fn).length;
 console.log(
-  `pool.json: ${anime.length} cartoons (${count((a) => a.id.startsWith('tv-'))} series) · ${allCharacters.length} characters from ${count((a) => a.characters.length)} cartoons · ${count((a) => a.opening)} with posters · ${count((a) => a.ending)} with logos · ${count((a) => a.studio && a.source && a.genres.length)} Toondle-ready`,
+  `pool.json: ${anime.length} cartoons · ${new Set(anime.map((a) => a.series).filter(Boolean)).size} series (${count((a) => a.id.startsWith('tv-'))} series) · ${allCharacters.length} characters from ${count((a) => a.characters.length)} cartoons · ${count((a) => a.opening)} with posters · ${count((a) => a.ending)} with logos · ${count((a) => a.studio && a.source && a.genres.length)} Toondle-ready`,
 );
