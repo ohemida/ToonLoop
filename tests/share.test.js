@@ -26,7 +26,7 @@ test('daily share includes results, guesses, number and streak without exposing 
   };
   const result = shareResult(session, {day: '2026-12-03', streak: 12, averageToondle: 9.4});
   assert.match(result.copy, /Daily #3/);
-  assert.match(result.copy, /Screenshots 🟩🟨⬛/);
+  assert.match(result.copy, /Scenes 🟩🟨⬛/);
   assert.match(result.copy, /Characters 🟩🟩⬛/);
   assert.match(result.copy, /Toondle 🟩 1\/22 guesses/);
   assert.match(result.copy, /Toondle 1 guesses \(avg 9\.4\)/);

@@ -77,7 +77,10 @@ export async function sealMediaLinks(secret, value) {
   );
   return Object.fromEntries(entries);
 }
-const ANILIST = /^https:\/\/s4\.anilist\.co\//;
+const ANILIST = /^https:\/\/(s4\.anilist\.co|static\.wikia\.nocookie\.net)\//;
+// Fandom refuses image requests without a referrer, and wsrv.nl sends none.
+const FANDOM = /^https:\/\/static\.wikia\.nocookie\.net\//;
+const FANDOM_REFERER = 'https://ohemida.github.io/';
 /**
  * Where the server fetches a media spec from. wsrv.nl refuses AniList URLs, so AniList images are fetched
  * directly; when one must be blurred or resized, wsrv gets a server-only sealed `raw` link to this function
@@ -125,7 +128,11 @@ export async function mediaResponse(secret, token, fetcher = fetch, {publicUrl =
   if (!spec) return new Response('Unknown media.', {status: 404, headers: {'Access-Control-Allow-Origin': '*'}});
   let upstream;
   try {
-    upstream = await fetcher(await upstreamFor(spec, {secret, publicUrl}), {signal: AbortSignal.timeout(10000)});
+    const url = await upstreamFor(spec, {secret, publicUrl});
+    upstream = await fetcher(url, {
+      signal: AbortSignal.timeout(10000),
+      ...(FANDOM.test(url) ? {headers: {Referer: FANDOM_REFERER}} : {}),
+    });
   } catch {
     upstream = null;
   }
