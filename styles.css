@@ -11574,3 +11574,47 @@ dialog.scene-dialog .dialog-head {
   object-fit: contain;
   transform: none;
 }
+
+/* ToonLoop cosmetics: cartoon versions of the former anime items (ids stay for saved purchases). */
+.frame-ink {
+  box-shadow:
+    0 0 0 calc(2 * var(--frame-unit)) #fff,
+    0 0 0 calc(5 * var(--frame-unit)) #0a0a0a,
+    calc(4 * var(--frame-unit)) calc(4 * var(--frame-unit)) 0 calc(5 * var(--frame-unit)) #0a0a0a;
+}
+.frame-ink::after {
+  content: '';
+}
+.frame-sakura {
+  box-shadow:
+    0 0 0 3px #111,
+    0 0 0 5px #6fd8ff,
+    0 0 calc(14 * var(--frame-unit)) calc(2 * var(--frame-unit)) rgba(111, 216, 255, 0.35);
+}
+.frame-sakura::after {
+  content: '○';
+  color: #bdeeff;
+  text-shadow: 0 0 6px rgba(111, 216, 255, 0.8);
+}
+.name-sakura {
+  color: #ff8fd0;
+}
+.banner-sakura {
+  --banner:
+    radial-gradient(circle, #ffffff33 0 9px, transparent 10px) 0 0/44px 44px,
+    radial-gradient(circle, #ffffff22 0 9px, transparent 10px) 22px 22px/44px 44px,
+    linear-gradient(135deg, #ff8a3d, #ff4f7a);
+}
+.banner-manga {
+  --banner:
+    radial-gradient(circle, #00000026 1.2px, transparent 1.8px) 0 0/9px 9px,
+    repeating-conic-gradient(from 0deg at 50% 60%, #ffd23f 0 9deg, #ffb31f 9deg 18deg),
+    #ffc72c;
+}
+.celebration.effect-sakura span {
+  font-family: Poppins, Arial, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  -webkit-text-stroke: 1px #111;
+  text-shadow: 2px 2px 0 #111;
+}
