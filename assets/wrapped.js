@@ -1,5 +1,5 @@
-// AniLoop Wrapped: a yearly recap released every 1 December.
-// The AniLoop year runs from 1 December of the previous year to 30 November.
+// ToonLoop Wrapped: a yearly recap released every 1 December.
+// The ToonLoop year runs from 1 December of the previous year to 30 November.
 import {CATEGORIES} from '../core.js';
 
 export const FIRST_WRAPPED_YEAR = 2027;
@@ -28,7 +28,7 @@ export function releasedWrappedYear(now = new Date()) {
   return year >= FIRST_WRAPPED_YEAR ? year : null;
 }
 
-/** The AniLoop year that is still running (for admin previews). */
+/** The ToonLoop year that is still running (for admin previews). */
 export function runningWrappedYear(now = new Date()) {
   return now.getUTCMonth() === 11 ? now.getUTCFullYear() + 1 : now.getUTCFullYear();
 }

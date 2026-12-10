@@ -21,7 +21,7 @@ const arg = (name, fallback) => {
 };
 const LIMIT = Number(arg('limit', 2500));
 const STAGE = arg('stage', 'all');
-const AGENT = 'AniLoop-pool-builder/1.0';
+const AGENT = 'ToonLoop-pool-builder/1.0';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function cache(name, fallback) {
@@ -231,7 +231,7 @@ const clean = (text) =>
     .replace(/\(Source:[^)]*\)/gi, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-// Anidle tags: plot spoilers (isMediaSpoiler) are dropped, but "general" spoilers stay, since those usually
+// Toondle tags: plot spoilers (isMediaSpoiler) are dropped, but "general" spoilers stay, since those usually
 // describe the premise (e.g. Time Manipulation). Isekai is not an AniList genre, so it is always a main tag.
 const ALWAYS_MAIN = ['Isekai'];
 function pickTags(list) {
@@ -364,7 +364,7 @@ function packOf(anime) {
   return {
     version: 1,
     key: 'open-pool-v1',
-    name: 'AniLoop open pool',
+    name: 'ToonLoop open pool',
     demo: false,
     builtAt: new Date().toISOString().slice(0, 10),
     sources: ['https://anilist.co/', 'https://animethemes.moe/', 'https://www.themoviedb.org/'],

@@ -969,7 +969,7 @@ test('Supabase reads all verified Daily dates and applies corrections without a 
   const repo = new CloudRepository('https://test.invalid', 'service-test-key', async (url, options) => {
     const request = new URL(url);
     assert.equal(options.method, 'GET');
-    assert.equal(request.pathname, '/rest/v1/aniloop_scores');
+    assert.equal(request.pathname, '/rest/v1/toonloop_scores');
     assert.equal(request.searchParams.get('user_id'), 'eq.' + users.two);
     assert.equal(request.searchParams.get('mode'), 'eq.daily');
     assert.equal(request.searchParams.get('quiz_day'), 'lte.2026-12-03');
@@ -1284,7 +1284,7 @@ test('only the owner can promote and demote administrators', async () => {
   await api.adminAction(users.one, {action: 'set-admin', userId: users.two, admin: false});
   assert.deepEqual(calls.at(-1)[0], 'DELETE');
   await api.adminAction(users.one, {action: 'set-admin', userId: users.two, admin: true});
-  assert.deepEqual(calls.at(-1), ['POST', '/rest/v1/aniloop_admins?on_conflict=user_id', {user_id: users.two}]);
+  assert.deepEqual(calls.at(-1), ['POST', '/rest/v1/toonloop_admins?on_conflict=user_id', {user_id: users.two}]);
   await assert.rejects(
     api.adminAction(users.one, {action: 'set-admin', userId: users.one, admin: false}),
     /owner always keeps/,

@@ -1,11 +1,11 @@
-/* Cache AniLoop’s versioned app shell and static assets. */
+/* Cache ToonLoop’s versioned app shell and static assets. */
 importScripts('./precache.js');
 
 const base = new URL(self.registration.scope);
-const cachePrefix = 'aniloop-shell:' + base.pathname + ':';
-const cacheName = cachePrefix + self.ANILOOP_SHELL.version;
+const cachePrefix = 'toonloop-shell:' + base.pathname + ':';
+const cacheName = cachePrefix + self.TOONLOOP_SHELL.version;
 const files = new Map(
-  self.ANILOOP_SHELL.files.map((file) => {
+  self.TOONLOOP_SHELL.files.map((file) => {
     const url = new URL(file, base);
     return [url.href, url.href];
   }),
@@ -20,7 +20,7 @@ const fallback = new Map(
 const index = new URL('index.html', base).href;
 
 self.addEventListener('install', (event) => {
-  // Take over right away: otherwise an old worker keeps serving the old pool until every AniLoop tab is closed.
+  // Take over right away: otherwise an old worker keeps serving the old pool until every ToonLoop tab is closed.
   event.waitUntil(
     caches
       .open(cacheName)
@@ -65,10 +65,10 @@ self.addEventListener('push', (event) => {
   } catch {}
   const body = typeof payload.body === 'string' ? payload.body.slice(0, 100) : 'Today’s Daily is ready.';
   event.waitUntil(
-    self.registration.showNotification('AniLoop', {
+    self.registration.showNotification('ToonLoop', {
       body,
       icon: new URL('assets/icon-192.png', base).href,
-      tag: 'aniloop-daily',
+      tag: 'toonloop-daily',
     }),
   );
 });

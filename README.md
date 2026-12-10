@@ -1,9 +1,9 @@
-# AniLoop
+# ToonLoop
 
-A free, non-commercial anime quiz. Guess the anime from scene screenshots, characters, openings and endings,
-and find the target in **Anidle** by comparing year, studio, source, rating, genres and tags.
+A free, non-commercial cartoon quiz. Guess the cartoon from scene screenshots, characters, openings and endings,
+and find the target in **Toondle** by comparing year, studio, source, rating, genres and tags.
 
-**Play:** https://ohemida.github.io/AniLoop
+**Play:** https://ohemida.github.io/ToonLoop
 
 ## Modes
 
@@ -17,7 +17,7 @@ and find the target in **Anidle** by comparing year, studio, source, rating, gen
 - **Party rooms / Co-op Infinity:** play together; in Co-op the team shares answers live.
 - **My List:** import a public AniList watch list for Infinity or Category loop practice. At least 20 matching shows are required. Seasons, sequels and films are grouped with their show.
 - **Achievements:** sign in to unlock milestones from verified results. Selected milestones pay a one-time Loop Shard bonus.
-- **Installable app:** install AniLoop from your browser. The app shell and catalogue load offline. Opt into Daily reminders in Account settings.
+- **Installable app:** install ToonLoop from your browser. The app shell and catalogue load offline. Opt into Daily reminders in Account settings.
 - **Shop:** frames, titles, name colours, banners, effects and themes bought with Loop Shards from daily play.
 
 ## Categories and scoring
@@ -27,20 +27,20 @@ A round is worth up to 100,000 points. Dailies from 5 December 2026 and Infinity
 | Category    | Questions                     | Scoring                                          |
 | ----------- | ----------------------------- | ------------------------------------------------ |
 | Screenshots | Easy, Medium, Hard            | 10,000 each; each of three clues costs 2,500     |
-| Characters  | Three sets of four characters | 2,000 per name plus 500 per anime                |
+| Characters  | Three sets of four characters | 2,000 per name plus 500 per cartoon                |
 | Openings    | Easy, Medium, Hard            | 5,000 each; the video clue costs 2,500           |
 | Endings     | Easy, Medium, Hard            | 5,000 each; the video and cover clue cost 2,500  |
-| Anidle      | Up to 22 guesses              | 10,000 on guesses 1–3, then minus 500 per guess  |
+| Toondle      | Up to 22 guesses              | 10,000 on guesses 1–3, then minus 500 per guess  |
 | Zoom        | Easy, Medium, Hard            | 10,000 each; each of three zoom-outs costs 2,500 |
 
 Seasons, sequels, films and recaps of a show count as one anime: any of their titles is accepted.
 
-## Anime data
+## Cartoon data
 
 The default pool (`data/pool.json`, browser copy `data/pool-lite.json`) is built only from open APIs by
 `scripts/build_open_pool.mjs`:
 
-- [AniList](https://anilist.co/) — anime selection by popularity, titles, details, covers and characters
+- [AniList](https://anilist.co/) — cartoon selection by popularity, titles, details, covers and characters
 - [AnimeThemes](https://animethemes.moe/) — openings and endings (video and audio)
 - [TMDB](https://www.themoviedb.org/) — scene stills (needs a `TMDB_API_KEY` environment variable when building)
 
@@ -49,16 +49,16 @@ node scripts/build_open_pool.mjs          # fetch (cached in .runtime/pool-build
 cp data/pool.open.json data/pool.json && node scripts/split_pool.mjs
 ```
 
-Media is loaded from the providers' servers while playing. All anime, characters, music and images belong to their
-respective rights holders. AniLoop is not affiliated with AniList, AnimeThemes or TMDB. This product uses the TMDB
+Media is loaded from the providers' servers while playing. All cartoons, characters, music and images belong to their
+respective rights holders. ToonLoop is not affiliated with AniList, AnimeThemes or TMDB. This product uses the TMDB
 API but is not endorsed or certified by TMDB.
 
 ## Architecture
 
 - **Client:** static files (`index.html`, `app.js`, `assets/`, `styles.css`) served by GitHub Pages.
-- **Backend:** Supabase Auth, PostgreSQL and one Edge Function (`supabase/functions/aniloop`, shared logic in
+- **Backend:** Supabase Auth, PostgreSQL and one Edge Function (`supabase/functions/toonloop`, shared logic in
   `cloud/`) for accounts, the daily quiz, leaderboards, friends, rewards, rooms and the archive.
-  Setup: [supabase/README.md](supabase/README.md). Deploy it with the **Deploy AniLoop Supabase function**
+  Setup: [supabase/README.md](supabase/README.md). Deploy it with the **Deploy ToonLoop Supabase function**
   workflow after changing `cloud/`, `supabase/` or the pool.
 - **Local server (optional):** `server.py` runs everything locally with SQLite instead of Supabase.
 
@@ -70,7 +70,7 @@ python -m pip install -r requirements.txt
 python server.py                                    # http://localhost:8097
 ```
 
-For Daily reminders, set `ANILOOP_VAPID_PUBLIC_KEY` and `ANILOOP_VAPID_PRIVATE_KEY` before starting the server.
+For Daily reminders, set `TOONLOOP_VAPID_PUBLIC_KEY` and `TOONLOOP_VAPID_PRIVATE_KEY` before starting the server.
 Use the unpadded base64url P-256 keys produced by the Web Push library. The local server checks for pending
 notifications every 15 minutes while it is running.
 

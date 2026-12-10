@@ -78,7 +78,7 @@ test('Zoom sends only the current zoom level, cut on the server', () => {
   assert.deepEqual(crop(), [x, y, 1], 'the third clue is the paid full scene');
 });
 
-test('Anidle gets feedback rows from the server instead of the target', () => {
+test('Toondle gets feedback rows from the server instead of the target', () => {
   const session = daily();
   const game = session.games.anidle;
   const target = byId.get(game.questions[0]);
@@ -148,13 +148,13 @@ test('the media endpoint streams only the processed image', async () => {
     requested = url;
     return new Response(new Uint8Array([1, 2, 3]), {headers: {'Content-Type': 'image/webp'}});
   };
-  const response = await mediaResponse('secret', token, fetcher, {publicUrl: 'https://fn.example/aniloop'});
+  const response = await mediaResponse('secret', token, fetcher, {publicUrl: 'https://fn.example/toonloop'});
   assert.equal(response.status, 200);
   // wsrv.nl refuses AniList, so it gets a server-only raw link to this function to blur.
   const via = new URL(requested);
   assert.equal(via.origin, 'https://wsrv.nl');
   assert.equal(via.searchParams.get('blur'), '12');
-  const raw = via.searchParams.get('url').match(/^https:\/\/fn\.example\/aniloop\/media\/(.+)$/)[1];
+  const raw = via.searchParams.get('url').match(/^https:\/\/fn\.example\/toonloop\/media\/(.+)$/)[1];
   assert.deepEqual(await openMedia('secret', raw), {u: 'https://s4.anilist.co/c.png', raw: true});
   assert.equal(await upstreamFor(await openMedia('secret', raw), {secret: 'secret'}), 'https://s4.anilist.co/c.png');
   assert.equal(await upstreamFor({u: 'https://s4.anilist.co/c.png', w: 360}), 'https://s4.anilist.co/c.png');

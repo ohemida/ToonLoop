@@ -1,4 +1,4 @@
-const STATE_KEY = 'aniloop-state-v1';
+const STATE_KEY = 'toonloop-state-v1';
 let stateScope = null;
 function stateKey() {
   return stateScope ? `${STATE_KEY}:${stateScope}` : STATE_KEY;
@@ -19,7 +19,7 @@ export function writeState(state) {
 let dbPromise;
 function db() {
   return (dbPromise ??= new Promise((resolve, reject) => {
-    const r = indexedDB.open('aniloop-media', 1);
+    const r = indexedDB.open('toonloop-media', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('packs');
     r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);

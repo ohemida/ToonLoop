@@ -17,7 +17,7 @@ qa/
 *.pyc
 
 build/
-.aniloop-build-*/
+.toonloop-build-*/
 
 *.session-key
 

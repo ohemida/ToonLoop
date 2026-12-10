@@ -2,7 +2,7 @@
   {
     "id": "2000s-classics",
     "name": "2000s classics",
-    "description": "Anime released from 2000 to 2009.",
+    "description": "Cartoon released from 2000 to 2009.",
     "filters": {
       "yearMin": 2000,
       "yearMax": 2009
@@ -12,7 +12,7 @@
   {
     "id": "shonen",
     "name": "Shonen",
-    "description": "Anime tagged Shounen.",
+    "description": "Cartoon tagged Shounen.",
     "filters": {
       "tags": ["Shounen"]
     },
@@ -21,7 +21,7 @@
   {
     "id": "madhouse",
     "name": "Madhouse spotlight",
-    "description": "Anime produced by Madhouse.",
+    "description": "Cartoon produced by Madhouse.",
     "filters": {
       "studios": ["Madhouse"]
     },
@@ -30,7 +30,7 @@
   {
     "id": "manga-adaptations",
     "name": "Manga adaptations",
-    "description": "Anime adapted from manga.",
+    "description": "Cartoon adapted from manga.",
     "filters": {
       "sources": ["Manga"]
     },

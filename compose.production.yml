@@ -3,15 +3,15 @@
 services:
   app:
     build: .
-    image: aniloop:production-local
+    image: toonloop:production-local
     environment:
       HOST: 0.0.0.0
       PORT: 8097
-      ANILOOP_DB: /app/.runtime/community.sqlite3
-      ANILOOP_PUBLIC_ORIGIN: https://${ANILOOP_SITE:?Set the exact HTTPS hostname, optionally with port}
-      ANILOOP_SECURE_COOKIES: '1'
-      ANILOOP_MANAGED_BACKUPS: '1'
-      ANILOOP_ACCESS_LOG: '0'
+      TOONLOOP_DB: /app/.runtime/community.sqlite3
+      TOONLOOP_PUBLIC_ORIGIN: https://${TOONLOOP_SITE:?Set the exact HTTPS hostname, optionally with port}
+      TOONLOOP_SECURE_COOKIES: '1'
+      TOONLOOP_MANAGED_BACKUPS: '1'
+      TOONLOOP_ACCESS_LOG: '0'
     volumes:
       - accounts:/app/.runtime
       - cache:/app/.tools
@@ -30,10 +30,10 @@ services:
   proxy:
     image: caddy:2-alpine
     environment:
-      ANILOOP_SITE: ${ANILOOP_SITE:?Set the exact HTTPS hostname, optionally with port}
+      TOONLOOP_SITE: ${TOONLOOP_SITE:?Set the exact HTTPS hostname, optionally with port}
     ports:
-      - '${ANILOOP_BIND:-127.0.0.1}:${ANILOOP_HTTP_PORT:-80}:80'
-      - '${ANILOOP_BIND:-127.0.0.1}:${ANILOOP_HTTPS_PORT:-443}:${ANILOOP_TLS_TARGET_PORT:-443}'
+      - '${TOONLOOP_BIND:-127.0.0.1}:${TOONLOOP_HTTP_PORT:-80}:80'
+      - '${TOONLOOP_BIND:-127.0.0.1}:${TOONLOOP_HTTPS_PORT:-443}:${TOONLOOP_TLS_TARGET_PORT:-443}'
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - certificates:/data

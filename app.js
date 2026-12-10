@@ -9,7 +9,7 @@ import {createReminderSettings, installServiceWorker} from './assets/reminders.j
 import {renderShareImage, shareResult} from './assets/share.js';
 import {getLanguage, initLanguage, languageOptions, localize, saveLanguage, t} from './assets/i18n.js';
 import {attachShortcuts} from './assets/shortcuts.js';
-import {groupAnidleTags} from './assets/anidle-tags.js';
+import {groupToondleTags} from './assets/anidle-tags.js';
 import {createDailyStats, percentileBelow} from './assets/daily-stats.js';
 import {addZoomGame, canPlayZoom, createZoomSession, zoomPoint, zoomScale} from './assets/zoom.js';
 import achievementCatalogue from './assets/achievement-catalogue.json' with {type: 'json'};
@@ -44,13 +44,13 @@ import {
   animeTitles,
   canonicalAnimeId,
   compareAnime,
-  skipAnidle,
+  skipToondle,
   clueTarget,
   poolCounts,
   practiceCategories,
   eligible,
   rng,
-  summarizeAnidle,
+  summarizeToondle,
   ARCHIVE_START,
   sameSeries,
   videoBounds,
@@ -69,7 +69,7 @@ import {
 const authReturn = cleanAuthReturn(location.href);
 if (authReturn.changed) history.replaceState(history.state, '', authReturn.url);
 initLanguage();
-const symbolsKey = 'aniloop-anidle-symbols';
+const symbolsKey = 'toonloop-anidle-symbols';
 function symbolsOn() {
   return document.documentElement.classList.contains('anidle-symbols');
 }
@@ -141,7 +141,7 @@ function requestHint(job) {
     if (!response.ok) {
       if ([404, 405, 501].includes(response.status)) {
         const error = new Error(
-          'This server is outdated and cannot prepare hints. Restart it from the AniLoop folder with python3 server.py, then reload this page.',
+          'This server is outdated and cannot prepare hints. Restart it from the ToonLoop folder with python3 server.py, then reload this page.',
         );
         error.outdated = true;
         throw error;
@@ -298,7 +298,7 @@ const seenFreezes = new Map();
 const dailyStreak = () => (streaks?.owner === currentUser?.id ? streaks?.daily : null);
 function toastFreeze(owner, lastUse) {
   if (!lastUse?.id || !lastUse.streak || seenFreezes.get(owner) === lastUse.id) return;
-  const key = 'aniloop-freeze-seen:' + owner;
+  const key = 'toonloop-freeze-seen:' + owner;
   seenFreezes.set(owner, lastUse.id);
   try {
     if (localStorage.getItem(key) === lastUse.id) return;
@@ -398,7 +398,7 @@ function myListSettings() {
   const message =
     myListNote ||
     (count
-      ? `${count} matched anime.${count < MIN_MY_LIST ? ' You need at least ' + MIN_MY_LIST + ' to play.' : ''}`
+      ? `${count} matched cartoons.${count < MIN_MY_LIST ? ' You need at least ' + MIN_MY_LIST + ' to play.' : ''}`
       : '');
   return `<section class="panel account-settings" id="my-list-settings"><h2>${t('mylist')}</h2><p class="subtle">${t('mylist.description', {count: MIN_MY_LIST})}</p><form class="account-form" data-my-list-form><div class="field"><label for="anilist-username">${t('mylist.username')}</label><input id="anilist-username" name="username" required maxlength="50" autocomplete="off"></div><div class="hero-actions"><button type="submit" class="btn secondary small"${changingMyList ? ' disabled' : ''}>${t('mylist.import')}</button>${count ? button('my-list-clear', 'Remove list', 'btn ghost small', changingMyList ? 'disabled' : '') : ''}</div></form>${myListError ? `<p class="account-error" role="alert">${esc(myListError)}</p>` : ''}<p class="subtle" role="status">${esc(message)}</p></section>`;
 }
@@ -417,7 +417,7 @@ async function changeMyList(action, username) {
     myListNote =
       action === 'clear'
         ? t('mylist.removed')
-        : `${myList.entries.length} matched anime.${myList.entries.length < MIN_MY_LIST ? ' You need at least ' + MIN_MY_LIST + ' to play.' : ''}`;
+        : `${myList.entries.length} matched cartoons.${myList.entries.length < MIN_MY_LIST ? ' You need at least ' + MIN_MY_LIST + ' to play.' : ''}`;
     persist();
   } catch (error) {
     if (currentUser?.id === owner) {
@@ -461,7 +461,7 @@ async function requestAPI(path, data) {
   const payload = await response.json().catch(() => null);
   if (!response.ok)
     throw new Error(
-      payload?.error || 'Accounts need the current AniLoop server. Restart python3 server.py and use its printed URL.',
+      payload?.error || 'Accounts need the current ToonLoop server. Restart python3 server.py and use its printed URL.',
     );
   return payload;
 }
@@ -475,7 +475,7 @@ function authDialog(mode = 'login') {
   }
   const register = mode === 'register',
     cloud = authProvider === 'supabase';
-  dialog.innerHTML = `<div class="dialog-head"><div><span class="mode-label">${cloud ? 'Supabase account' : 'Local account'}</span><h2 id="dialog-title">${register ? t('account.create.title') : t('account.welcome')}</h2></div>${button('close-dialog', '×', '', 'aria-label="Close dialog"')}</div>${supabaseEnabled && !cloudMode ? `<div class="segmented account-providers" role="group" aria-label="Account provider">${button('auth-provider:supabase', 'Supabase account', cloud ? 'selected' : '')}${button('auth-provider:local', 'Existing local account', !cloud ? 'selected' : '')}</div>` : ''}<p class="subtle">${register ? 'Accounts are for adults aged 18 or over. Choose a public username. Your submitted scores will appear on the community leaderboard.' : t('auth.signin')}</p><form data-community-form="${mode}" class="account-form">${!cloud || register ? `<div class="field"><label for="account-username">${t('name')}</label><input id="account-username" name="username" autocomplete="username" minlength="3" maxlength="24" required placeholder="Your anime alias"></div>` : ''}${cloud ? `<div class="field"><label for="account-email">${t('email')}</label><input id="account-email" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"></div>` : ''}<div class="field"><label for="account-password">${t('password')}</label><input id="account-password" name="password" type="password" autocomplete="${register ? 'new-password' : 'current-password'}" minlength="12" maxlength="128" required placeholder="At least 12 characters"></div>${register ? '<div class="field"><label for="account-confirm">Confirm password</label><input id="account-confirm" name="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div><label class="delete-confirm"><input type="checkbox" name="adult" required> I am 18 years or older.</label><label class="delete-confirm"><input type="checkbox" name="privacy" required> I have read the <a href="#privacy" data-action="privacy">privacy policy</a> and accept the <a href="#terms" data-action="terms">terms of use</a>.</label>' : ''}<p class="account-error" role="alert" hidden></p><p class="account-message" role="status" hidden></p><button class="btn full" type="submit">${register ? 'Create account' : 'Sign in'}</button></form><div class="account-switch">${register ? 'Already have an account?' : 'New to AniLoop?'} ${button(register ? 'login' : 'register', register ? 'Sign in' : 'Create account', 'text-button')}</div><p class="subtle account-note">${cloudMode ? 'Your quiz progress and custom media stay in this browser. Your account, submitted scores, friends, rewards and rooms use Supabase.' : 'Solo progress stays on this browser.'} ${cloud ? 'Supabase stores your email and handles password authentication and email confirmation. Existing local accounts remain separate; they are not automatically migrated.' : 'No email is collected for local accounts; password recovery is not available.'} Read our <a href="#privacy" data-action="privacy">Privacy policy</a>, <a href="#cookies" data-action="cookies">Cookies & storage</a>, and <a href="#terms" data-action="terms">Terms of use</a> before creating an account. Contact <a href="mailto:dailyaniloop@gmail.com">dailyaniloop@gmail.com</a>.</p>`;
+  dialog.innerHTML = `<div class="dialog-head"><div><span class="mode-label">${cloud ? 'Supabase account' : 'Local account'}</span><h2 id="dialog-title">${register ? t('account.create.title') : t('account.welcome')}</h2></div>${button('close-dialog', '×', '', 'aria-label="Close dialog"')}</div>${supabaseEnabled && !cloudMode ? `<div class="segmented account-providers" role="group" aria-label="Account provider">${button('auth-provider:supabase', 'Supabase account', cloud ? 'selected' : '')}${button('auth-provider:local', 'Existing local account', !cloud ? 'selected' : '')}</div>` : ''}<p class="subtle">${register ? 'Accounts are for adults aged 18 or over. Choose a public username. Your submitted scores will appear on the community leaderboard.' : t('auth.signin')}</p><form data-community-form="${mode}" class="account-form">${!cloud || register ? `<div class="field"><label for="account-username">${t('name')}</label><input id="account-username" name="username" autocomplete="username" minlength="3" maxlength="24" required placeholder="Your cartoon alias"></div>` : ''}${cloud ? `<div class="field"><label for="account-email">${t('email')}</label><input id="account-email" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"></div>` : ''}<div class="field"><label for="account-password">${t('password')}</label><input id="account-password" name="password" type="password" autocomplete="${register ? 'new-password' : 'current-password'}" minlength="12" maxlength="128" required placeholder="At least 12 characters"></div>${register ? '<div class="field"><label for="account-confirm">Confirm password</label><input id="account-confirm" name="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div><label class="delete-confirm"><input type="checkbox" name="adult" required> I am 18 years or older.</label><label class="delete-confirm"><input type="checkbox" name="privacy" required> I have read the <a href="#privacy" data-action="privacy">privacy policy</a> and accept the <a href="#terms" data-action="terms">terms of use</a>.</label>' : ''}<p class="account-error" role="alert" hidden></p><p class="account-message" role="status" hidden></p><button class="btn full" type="submit">${register ? 'Create account' : 'Sign in'}</button></form><div class="account-switch">${register ? 'Already have an account?' : 'New to ToonLoop?'} ${button(register ? 'login' : 'register', register ? 'Sign in' : 'Create account', 'text-button')}</div><p class="subtle account-note">${cloudMode ? 'Your quiz progress and custom media stay in this browser. Your account, submitted scores, friends, rewards and rooms use Supabase.' : 'Solo progress stays on this browser.'} ${cloud ? 'Supabase stores your email and handles password authentication and email confirmation. Existing local accounts remain separate; they are not automatically migrated.' : 'No email is collected for local accounts; password recovery is not available.'} Read our <a href="#privacy" data-action="privacy">Privacy policy</a>, <a href="#cookies" data-action="cookies">Cookies & storage</a>, and <a href="#terms" data-action="terms">Terms of use</a> before creating an account. Contact <a href="mailto:dailytoonloop@gmail.com">dailytoonloop@gmail.com</a>.</p>`;
   if (cloudMode && !register)
     dialog
       .querySelector('.account-switch')
@@ -499,7 +499,7 @@ function ownLook() {
 }
 // The last signed-in account is remembered on this device so a reload shows your name, frame and
 // cosmetics at once instead of a guest flash while the server answers. The server stays authoritative.
-const ACCOUNT_CACHE = 'aniloop-account-cache-v1';
+const ACCOUNT_CACHE = 'toonloop-account-cache-v1';
 let accountCache = (() => {
     try {
       const v = JSON.parse(localStorage.getItem(ACCOUNT_CACHE) || 'null');
@@ -556,8 +556,8 @@ function shortcutHelp() {
 }
 function accountView() {
   if (!currentUser)
-    return `<section class="community-intro"><img class="community-logo" src="assets/mark.svg" alt="AniLoop original logo"><h1>${t('hub.start.account')}</h1><p>${t('hub.account.copy')}</p><div class="hero-actions">${button('register', 'Create account')}${button('login', 'Sign in', 'btn ghost')}</div></section>${languageSettings()}`;
-  return `<section class="community-intro account-intro${bannerClass(ownLook())}"><span class="mode-label">${t('account.yours')}</span><h1>${nameMarkup(currentUser.username, ownLook(), esc)}</h1><p class="subtle">${currentUser.provider === 'supabase' ? 'Supabase account · Cloud game community' : 'Local account · Stored on this AniLoop server'}</p><p class="profile-infinity-streak">${t('infinity.best')} <strong>${fmt(infinityBest())}</strong></p></section><div class="account-customize">${appearance.accountSections()}</div>${languageSettings()}${myListSettings()}${reminders.view()}${achievementsView()}<section class="panel account-settings"><h2>${t('account')}</h2><p class="subtle">${t('account.public')} Your password is never stored in plain text. ${cloudMode ? 'Quiz progress and custom media stay on this browser.' : 'Solo games and custom media stay on this browser; room progress is shared on the server.'}</p><div class="hero-actions">${button('export-account', 'Download my account data', 'btn ghost small')}${button('logout', 'Sign out', 'btn ghost small')}</div></section><section class="panel account-danger"><h2>${t('account.delete')}</h2><p class="subtle">Permanently removes your account, sessions, and all your leaderboard entries. Your local game progress remains on this device.</p><form data-community-form="delete" class="account-form"><div class="field"><label for="delete-password">${t('account.current.password')}</label><input id="delete-password" name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></div><label class="delete-confirm"><input type="checkbox" name="confirm" required> I want to permanently delete my account and scores.</label><p class="account-error" role="alert" hidden></p><button class="btn ghost" type="submit">Delete my account</button></form></section>`;
+    return `<section class="community-intro"><img class="community-logo" src="assets/mark.svg" alt="ToonLoop original logo"><h1>${t('hub.start.account')}</h1><p>${t('hub.account.copy')}</p><div class="hero-actions">${button('register', 'Create account')}${button('login', 'Sign in', 'btn ghost')}</div></section>${languageSettings()}`;
+  return `<section class="community-intro account-intro${bannerClass(ownLook())}"><span class="mode-label">${t('account.yours')}</span><h1>${nameMarkup(currentUser.username, ownLook(), esc)}</h1><p class="subtle">${currentUser.provider === 'supabase' ? 'Supabase account · Cloud game community' : 'Local account · Stored on this ToonLoop server'}</p><p class="profile-infinity-streak">${t('infinity.best')} <strong>${fmt(infinityBest())}</strong></p></section><div class="account-customize">${appearance.accountSections()}</div>${languageSettings()}${myListSettings()}${reminders.view()}${achievementsView()}<section class="panel account-settings"><h2>${t('account')}</h2><p class="subtle">${t('account.public')} Your password is never stored in plain text. ${cloudMode ? 'Quiz progress and custom media stay on this browser.' : 'Solo games and custom media stay on this browser; room progress is shared on the server.'}</p><div class="hero-actions">${button('export-account', 'Download my account data', 'btn ghost small')}${button('logout', 'Sign out', 'btn ghost small')}</div></section><section class="panel account-danger"><h2>${t('account.delete')}</h2><p class="subtle">Permanently removes your account, sessions, and all your leaderboard entries. Your local game progress remains on this device.</p><form data-community-form="delete" class="account-form"><div class="field"><label for="delete-password">${t('account.current.password')}</label><input id="delete-password" name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></div><label class="delete-confirm"><input type="checkbox" name="confirm" required> I want to permanently delete my account and scores.</label><p class="account-error" role="alert" hidden></p><button class="btn ghost" type="submit">Delete my account</button></form></section>`;
 }
 function currentShare() {
   const s = session();
@@ -566,7 +566,7 @@ function currentShare() {
     streak: dailyStreak()?.current ?? 0,
     practice: s.mode === 'daily' && !remoteDaily(),
     number: fmt,
-    averageAnidle: currentDailyStats()?.anidle.averageGuesses,
+    averageToondle: currentDailyStats()?.anidle.averageGuesses,
   });
 }
 function dailyStatsDay() {
@@ -948,7 +948,7 @@ function animeLookup(entries) {
 // placeholder id plus only the clues unlocked so far (cloud/mask.js). Those entries are looked up here first.
 const maskedEntries = new Map();
 const mediaBase = String(
-  runtimeConfig.functionUrl || (runtimeConfig.supabaseUrl ? runtimeConfig.supabaseUrl + '/functions/v1/aniloop' : ''),
+  runtimeConfig.functionUrl || (runtimeConfig.supabaseUrl ? runtimeConfig.supabaseUrl + '/functions/v1/toonloop' : ''),
 ).replace(/\/$/, '');
 function withMediaBase(value) {
   if (typeof value === 'string') return value.startsWith('/media/') ? mediaBase + value : value;
@@ -988,7 +988,7 @@ function loopCategoryAvailable(id) {
   return !isMyList() || myList.categories.includes(id);
 }
 const isLoop = () => !social.active && state.mode === 'loop';
-// Category loop: endless rounds of a single category (3 questions each, Anidle 1 game).
+// Category loop: endless rounds of a single category (3 questions each, Toondle 1 game).
 function loopSession(id = selected || state.loopCategory) {
   if (!cat(id)) id = 'screenshot';
   const practice = isMyList();
@@ -1205,15 +1205,15 @@ function loopSummary(id) {
     : '';
 }
 function characterFeedback(a, r) {
-  return `<div class="character-feedback"><p class="field-result ${r?.character ? 'correct' : 'incorrect'}"><span aria-label="Name ${r?.character ? 'correct' : 'incorrect'}">${r?.character ? '✓' : '✕'}</span><strong>${esc(a.character)}</strong></p><p class="field-result ${r?.anime ? 'correct' : 'incorrect'}"><span aria-label="Anime ${r?.anime ? 'correct' : 'incorrect'}">${r?.anime ? '✓' : '✕'}</span>${titleMarkup(a)}</p><span class="subtle">${fmt((r?.character ? 2000 : 0) + (r?.anime ? 500 : 0))} / 2,500 points</span></div>`;
+  return `<div class="character-feedback"><p class="field-result ${r?.character ? 'correct' : 'incorrect'}"><span aria-label="Name ${r?.character ? 'correct' : 'incorrect'}">${r?.character ? '✓' : '✕'}</span><strong>${esc(a.character)}</strong></p><p class="field-result ${r?.anime ? 'correct' : 'incorrect'}"><span aria-label="Cartoon ${r?.anime ? 'correct' : 'incorrect'}">${r?.anime ? '✓' : '✕'}</span>${titleMarkup(a)}</p><span class="subtle">${fmt((r?.character ? 2000 : 0) + (r?.anime ? 500 : 0))} / 2,500 points</span></div>`;
 }
 function anidleClues(g, target) {
-  const cover = `<div class="clue-cover"><img id="${hintResource(target.cover, 'cover')}" alt="Blurred anime cover"></div>`;
-  return `<section class="anidle-clue-panel" aria-label="Anidle clues"><h2>${t('clues')}</h2><div class="clue-panel-content">${cover}<div class="clue-panel-text"><h3>${t('anidle.synopsis')}</h3><p class="synopsis-clue ${g.attempt < 18 ? 'locked' : ''}" ${target.masked ? '' : `data-synopsis-id="${esc(target.id)}"`}>${g.attempt >= 18 ? esc(synopsisText(target)) : `Unlocks in ${18 - g.attempt} guesses`}</p><h3>${t('anidle.popular')}</h3><p class="popular-character-clue ${g.attempt < 22 ? 'locked' : ''}">${g.attempt >= 22 ? esc(target.popularCharacter) : `Unlocks in ${22 - g.attempt} guesses`}</p></div></div></section>`;
+  const cover = `<div class="clue-cover"><img id="${hintResource(target.cover, 'cover')}" alt="Blurred cartoon cover"></div>`;
+  return `<section class="anidle-clue-panel" aria-label="Toondle clues"><h2>${t('clues')}</h2><div class="clue-panel-content">${cover}<div class="clue-panel-text"><h3>${t('anidle.synopsis')}</h3><p class="synopsis-clue ${g.attempt < 18 ? 'locked' : ''}" ${target.masked ? '' : `data-synopsis-id="${esc(target.id)}"`}>${g.attempt >= 18 ? esc(synopsisText(target)) : `Unlocks in ${18 - g.attempt} guesses`}</p><h3>${t('anidle.popular')}</h3><p class="popular-character-clue ${g.attempt < 22 ? 'locked' : ''}">${g.attempt >= 22 ? esc(target.popularCharacter) : `Unlocks in ${22 - g.attempt} guesses`}</p></div></div></section>`;
 }
 function anidleSummaryView(g, target) {
   const entries = ids();
-  const data = summarizeAnidle(g.guesses, entries, target, animeLookup(entries));
+  const data = summarizeToondle(g.guesses, entries, target, animeLookup(entries));
   const range = (b) =>
     b.exact !== null
       ? [String(b.exact), 'hit']
@@ -1355,7 +1355,7 @@ function subnav() {
 function shell(content) {
   const s = session(),
     count = completedCount(s);
-  return `<header class="sidebar" data-view="${view}"><div class="header-inner"><a class="brand" href="#" data-action="home"><img src="assets/mark.svg" alt="">Ani<span>Loop</span></a><span class="sidebar-caption">Your anime quiz</span><nav aria-label="categories">${(isLoop()
+  return `<header class="sidebar" data-view="${view}"><div class="header-inner"><a class="brand" href="#" data-action="home"><img src="assets/mark.svg" alt="">Ani<span>Loop</span></a><span class="sidebar-caption">Your cartoon quiz</span><nav aria-label="categories">${(isLoop()
     ? CATEGORIES
     : sessionCategories(s)
   )
@@ -1385,7 +1385,7 @@ function shell(content) {
     return button(target, localize(label), active ? 'active' : '');
   }).join(
     '',
-  )}${currentUser?.isAdmin ? '<a class="admin-nav-link" href="admin.html">Admin</a>' : ''}</div>${sidebarProgress(s, count)}${social.sidebar()}<div class="header-end">${headerStreak()}<button type="button" class="account-entry" data-action="account" aria-label="${shownUser() ? esc(t('account.settings', {username: shownUser().username})) : t('sign.in.create')}" title="${shownUser() ? esc(shownUser().username) + ' · Account settings' : 'Sign in / create account'}">${avatarMarkup(shownUser()?.username, ownProfileUrl(), esc, ownLook().frame, {variant: 'avatar', initials: shownUser() ? undefined : 'You'})}${shownUser() ? '<span class="account-gear" aria-hidden="true">⚙</span>' : `<span class="account-signin">${t('sign.in')}</span>`}</button>${button('help', '?', 'help-icon', 'aria-label="Open game rules"')}</div></div></header><main class="page" id="main">${subnav()}${content}</main><footer class="footer"><span>AniLoop · Personal project in Austria</span><span>${duelUI.active() ? 'Duel progress saved on the server' : social.active ? 'Room progress saved on the server' : remoteDaily() ? 'Daily progress saved on your account' : 'Solo progress saved on this device'}</span><span class="policy-footer-links footer-help-links"><a href="#library" data-action="library">Media pool</a><a href="#bug-report" data-action="bug-report">Report a bug</a><a href="#privacy" data-action="privacy">Privacy &amp; legal</a></span></footer>`;
+  )}${currentUser?.isAdmin ? '<a class="admin-nav-link" href="admin.html">Admin</a>' : ''}</div>${sidebarProgress(s, count)}${social.sidebar()}<div class="header-end">${headerStreak()}<button type="button" class="account-entry" data-action="account" aria-label="${shownUser() ? esc(t('account.settings', {username: shownUser().username})) : t('sign.in.create')}" title="${shownUser() ? esc(shownUser().username) + ' · Account settings' : 'Sign in / create account'}">${avatarMarkup(shownUser()?.username, ownProfileUrl(), esc, ownLook().frame, {variant: 'avatar', initials: shownUser() ? undefined : 'You'})}${shownUser() ? '<span class="account-gear" aria-hidden="true">⚙</span>' : `<span class="account-signin">${t('sign.in')}</span>`}</button>${button('help', '?', 'help-icon', 'aria-label="Open game rules"')}</div></div></header><main class="page" id="main">${subnav()}${content}</main><footer class="footer"><span>ToonLoop · Personal project in Austria</span><span>${duelUI.active() ? 'Duel progress saved on the server' : social.active ? 'Room progress saved on the server' : remoteDaily() ? 'Daily progress saved on your account' : 'Solo progress saved on this device'}</span><span class="policy-footer-links footer-help-links"><a href="#library" data-action="library">Media pool</a><a href="#bug-report" data-action="bug-report">Report a bug</a><a href="#privacy" data-action="privacy">Privacy &amp; legal</a></span></footer>`;
 }
 function sidebarProgress(s, count) {
   if (isLoop()) {
@@ -1415,7 +1415,7 @@ function modeToolbar() {
         'my-list-toggle',
         (isMyList() ? '✓ ' : '') + t('mylist'),
         'toolbar-chip' + (isMyList() ? ' selected' : ''),
-        'aria-pressed="' + isMyList() + '" title="Only use anime from your AniList"',
+        'aria-pressed="' + isMyList() + '" title="Only use cartoon from your AniList"',
       )
     : dailyView
       ? button(
@@ -1439,10 +1439,10 @@ function modeToolbar() {
             : `${(cloudDaily.day || utcDay()) + ' (UTC)'} · <span id="countdown"></span>`;
   return `<div class="toolbar"><div class="segmented" role="group" aria-label="Game mode">${modes.map(([id, label, on]) => button(id, label, on ? 'selected' : '', 'aria-pressed="' + on + '"')).join('')}</div><span class="round-label">${extra}<span>${info}</span></span></div>`;
 }
-// Every December the new AniLoop Wrapped is announced on the overview.
+// Every December the new ToonLoop Wrapped is announced on the overview.
 function wrappedBanner() {
   if (!currentUser || !wrappedSeason()) return '';
-  return `<section class="wrapped-banner"><div><span class="mode-label">New</span><h2>Your AniLoop Wrapped ${wrappedUI.year()} is here.</h2><p>Your year in rounds, points, streaks and Duels.</p></div>${button('wrapped', 'Open Wrapped')}</section>`;
+  return `<section class="wrapped-banner"><div><span class="mode-label">New</span><h2>Your ToonLoop Wrapped ${wrappedUI.year()} is here.</h2><p>Your year in rounds, points, streaks and Duels.</p></div>${button('wrapped', 'Open Wrapped')}</section>`;
 }
 function hasProgress(s) {
   return Object.values(s?.games || {}).some((g) => g.scores?.length);
@@ -1475,7 +1475,7 @@ function loopDashboard() {
   const practice = isMyList();
   const covers = (practice ? myList.entries : pack.anime).filter((a) => a.cover).slice(0, 8);
   const categories = LOOP_CATEGORIES.filter(({id}) => loopCategoryAvailable(id));
-  return `${modeToolbar()}<section class="hero hub-hero loop-hero"><div class="hero-copy"><span class="hub-mode">Category loop</span><h1>One category.<br>Endless rounds.</h1><p>Pick a category and keep looping it: three new questions every round (one game for Anidle). Your Infinity and daily progress stay untouched.</p><div class="hero-actions">${button('play:' + state.loopCategory, state.loops?.[state.loopCategory] ? 'Continue ' + cat(state.loopCategory).name + ' loop' : 'Start ' + cat(state.loopCategory).name + ' loop')}${button('help', 'How to play', 'btn ghost')}</div></div><div class="hub-round-summary"><span>Loop rounds finished</span><strong>${fmt(LOOP_CATEGORIES.reduce((n, c) => n + loopStats(c.id).rounds, 0))}</strong><p>Each category keeps its own round counter, best score and average.</p></div></section><section class="hub-picker" aria-label="Choose a category to loop"><div class="category-grid loop-grid">${categories
+  return `${modeToolbar()}<section class="hero hub-hero loop-hero"><div class="hero-copy"><span class="hub-mode">Category loop</span><h1>One category.<br>Endless rounds.</h1><p>Pick a category and keep looping it: three new questions every round (one game for Toondle). Your Infinity and daily progress stay untouched.</p><div class="hero-actions">${button('play:' + state.loopCategory, state.loops?.[state.loopCategory] ? 'Continue ' + cat(state.loopCategory).name + ' loop' : 'Start ' + cat(state.loopCategory).name + ' loop')}${button('help', 'How to play', 'btn ghost')}</div></div><div class="hub-round-summary"><span>Loop rounds finished</span><strong>${fmt(LOOP_CATEGORIES.reduce((n, c) => n + loopStats(c.id).rounds, 0))}</strong><p>Each category keeps its own round counter, best score and average.</p></div></section><section class="hub-picker" aria-label="Choose a category to loop"><div class="category-grid loop-grid">${categories
     .map((c, index) => {
       const loop = (practice ? practiceSaves().loops : state.loops)?.[c.id],
         g = loop?.games[c.id],
@@ -1510,7 +1510,7 @@ function dailyGate() {
     waiting = !accountChecked || (signedIn && (cloudDaily.loading || !cloudDaily.error));
   return `${modeToolbar()}<section class="hero hub-hero daily-gate"><div class="hero-copy"><span class="hub-mode">${t('daily')}</span><h1>${waiting ? t('daily.loading') : signedIn ? t('daily.unavailable') : t('daily.one.try')}</h1><p>${waiting ? t('daily.loading.questions') : signedIn ? esc(cloudDaily.error) : t('daily.gate.note')}</p><div class="hero-actions">${waiting ? '' : signedIn ? button('daily-retry', 'Try again') : button('login', 'Sign in to play') + button('register', 'Create account', 'btn ghost')}${button('mode-infinity', 'Play Infinity', 'btn ghost')}${button('mode-loop', 'Category loop', 'btn ghost')}</div></div></section>`;
 }
-/** True when every anime (and character) a session refers to exists in the given library. */
+/** True when every cartoon (and character) a session refers to exists in the given library. */
 // Masked ranked questions (see maskedEntries) count as known once the server has sent their placeholder.
 function knownEntry(index, id) {
   return maskedEntries.get(id) || index.get(id);
@@ -1543,7 +1543,7 @@ function prettyDay(day) {
   return new Date(y, m - 1, d).toLocaleDateString(getLanguage(), {month: 'short', day: 'numeric'});
 }
 const archiveToday = utcDay;
-// Every day from AniLoop's first daily (ARCHIVE_START) up to yesterday, newest first.
+// Every day from ToonLoop's first daily (ARCHIVE_START) up to yesterday, newest first.
 function archiveDays() {
   const [y, m, d] = archiveToday().split('-').map(Number),
     days = [];
@@ -1618,13 +1618,13 @@ function dashboard() {
     })
     .join(
       '',
-    )}${s.games.zoom ? '' : zoomHubCard()}<button type="button" class="hub-create-card" data-action="mode-loop"><span class="hub-create-symbol" aria-hidden="true">⟳</span><h3>Category loop</h3><p>Only screenshots? Only openings? Loop a single category with endless three-question rounds.</p><strong>Start looping <span aria-hidden="true">↗</span></strong></button></div></section>${wrappedBanner()}<section class="hub-community"><div><h2>Same anime. Your people.</h2><p>Compare your daily scores or take on the next loop together.</p></div><div>${button('friends', 'Friends', 'btn secondary')}${button('rooms', 'Party & Co-op', 'btn ghost')}</div></section>${social.dailyPanel()}${mediaNotice()}`;
+    )}${s.games.zoom ? '' : zoomHubCard()}<button type="button" class="hub-create-card" data-action="mode-loop"><span class="hub-create-symbol" aria-hidden="true">⟳</span><h3>Category loop</h3><p>Only screenshots? Only openings? Loop a single category with endless three-question rounds.</p><strong>Start looping <span aria-hidden="true">↗</span></strong></button></div></section>${wrappedBanner()}<section class="hub-community"><div><h2>Same cartoons. Your people.</h2><p>Compare your daily scores or take on the next loop together.</p></div><div>${button('friends', 'Friends', 'btn secondary')}${button('rooms', 'Party & Co-op', 'btn ghost')}</div></section>${social.dailyPanel()}${mediaNotice()}`;
 }
 
 function mediaNotice() {
   const entries = isMyList() ? myList.entries : pack.anime;
   const counts = catalogIndex(entries).counts;
-  return `<aside class="notice"><span>◉</span><span><strong>${entries.length} anime in the pool</strong> · ${counts.screenshot.reduce((a, b) => a + b, 0)} scene sets · ${counts.character.reduce((a, b) => a + b, 0)} characters · ${counts.opening.reduce((a, b) => a + b, 0) + counts.ending.reduce((a, b) => a + b, 0)} music tracks. Easy, Medium, and Hard are reshuffled every round. ${button('library', 'Explore the pool', '')}</span></aside>`;
+  return `<aside class="notice"><span>◉</span><span><strong>${entries.length} cartoons in the pool</strong> · ${counts.screenshot.reduce((a, b) => a + b, 0)} scene sets · ${counts.character.reduce((a, b) => a + b, 0)} characters · ${counts.opening.reduce((a, b) => a + b, 0) + counts.ending.reduce((a, b) => a + b, 0)} music tracks. Easy, Medium, and Hard are reshuffled every round. ${button('library', 'Explore the pool', '')}</span></aside>`;
 }
 function field(name, label, list = 'anime', value = '') {
   return `<div class="field"><label for="${name}">${localize(label)}</label><input id="${name}" name="${name}" value="${esc(value)}" data-suggest="${list}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${name}-suggestions" autocomplete="off" placeholder="${t(list === 'character' ? 'game.name.placeholder' : 'game.title.placeholder')}"><div class="suggestions" id="${name}-suggestions" role="listbox" hidden></div></div>`;
@@ -1633,7 +1633,7 @@ function submitControls(extra = '') {
   return `<div class="form-actions"><span class="subtle">${extra || 'Choose a title from the suggestions.'}</span><div>${button('giveup', 'Give up', 'btn ghost small')} <button class="btn" type="submit">${t('game.answer.submit')}</button></div></div>`;
 }
 // The category the player just finished on this screen: keep showing the last question's result
-// until they open the overview themselves. Anidle is a single game, so it goes straight to its result.
+// until they open the overview themselves. Toondle is a single game, so it goes straight to its result.
 let lastGame = null,
   freshFinish = null;
 function gameKey() {
@@ -1702,7 +1702,7 @@ function screenshotView(g) {
     frames = questionFrames(g),
     index = g.activeFrame ?? 0,
     src = frames[Math.min(index, frames.length - 1)];
-  return `<div class="frame-wrap"><img class="question-image" ${fastSrc(src, 1280, esc)} fetchpriority="high" decoding="async" alt="Mystery anime scene"><span class="frame-caption">${index === 0 ? 'Original scene' : 'Scene clue ' + index}</span></div><div class="hint-buttons">${button('view-frame:0', hintLabel('Original scene', index === 0 ? 'Showing' : 'View'), index === 0 ? 'unlocked' : '')}${[
+  return `<div class="frame-wrap"><img class="question-image" ${fastSrc(src, 1280, esc)} fetchpriority="high" decoding="async" alt="Mystery cartoon scene"><span class="frame-caption">${index === 0 ? 'Original scene' : 'Scene clue ' + index}</span></div><div class="hint-buttons">${button('view-frame:0', hintLabel('Original scene', index === 0 ? 'Showing' : 'View'), index === 0 ? 'unlocked' : '')}${[
     1, 2, 3,
   ]
     .map((n) => {
@@ -1727,7 +1727,7 @@ function screenshotView(g) {
     })
     .join(
       '',
-    )}</div>${g.hints.includes(3) ? `<p class="hint-text hint-title">Main title: ${esc(maskTitle(a.englishTitle || a.alternativeTitle || a.title))}<br>Japanese title: ${esc(maskTitle(a.japaneseTitle || a.title))}</p>` : ''}${!submitted ? `<form class="answer-form" data-form="anime"><div class="form-line">${field('answer', 'Which anime is this?')}<button class="btn" type="submit">${t('game.answer.check')}</button></div><div class="form-actions"><span class="subtle">${fmt(roundScore('screenshot', {correct: true, hints: g.hints.length}))} points available</span>${button('giveup', 'Give up', 'btn ghost small')}</div></form>` : ''}`;
+    )}</div>${g.hints.includes(3) ? `<p class="hint-text hint-title">Main title: ${esc(maskTitle(a.englishTitle || a.alternativeTitle || a.title))}<br>Japanese title: ${esc(maskTitle(a.japaneseTitle || a.title))}</p>` : ''}${!submitted ? `<form class="answer-form" data-form="anime"><div class="form-line">${field('answer', 'Which cartoon is this?')}<button class="btn" type="submit">${t('game.answer.check')}</button></div><div class="form-actions"><span class="subtle">${fmt(roundScore('screenshot', {correct: true, hints: g.hints.length}))} points available</span>${button('giveup', 'Give up', 'btn ghost small')}</div></form>` : ''}`;
 }
 function characterView(g) {
   const submitted = g.scores.length > g.index,
@@ -1738,7 +1738,7 @@ function characterView(g) {
     .map((id, i) => {
       const a = questionCharacter(g, i),
         r = answers[i];
-      return `<article class="character-item"><img ${fastSrc(a.characterImage, 360, esc)} decoding="async" alt="Mystery character ${i + 1}">${submitted ? characterFeedback(a, r) : `${field('character-' + i, 'Character ' + (i + 1), 'character')}${field('anime-' + i, 'Anime')}`}</article>`;
+      return `<article class="character-item"><img ${fastSrc(a.characterImage, 360, esc)} decoding="async" alt="Mystery character ${i + 1}">${submitted ? characterFeedback(a, r) : `${field('character-' + i, 'Character ' + (i + 1), 'character')}${field('anime-' + i, 'Cartoon')}`}</article>`;
     })
     .join(
       '',
@@ -1758,7 +1758,7 @@ function musicView(g) {
     mode = g.musicMode || 'audio',
     protectedHintsAvailable = Boolean(m?.video);
   if (challengeUI.hardcore())
-    return `${mediaElement(m, false)}${!submitted ? `<form class="answer-form" data-form="anime"><div class="form-line">${field('answer', 'Which anime is this track from?')}<button class="btn" type="submit">${t('game.answer.check')}</button></div><div class="form-actions">${button('giveup', 'Give up', 'btn ghost small')}</div></form>` : ''}`;
+    return `${mediaElement(m, false)}${!submitted ? `<form class="answer-form" data-form="anime"><div class="form-line">${field('answer', 'Which cartoon is this track from?')}<button class="btn" type="submit">${t('game.answer.check')}</button></div><div class="form-actions">${button('giveup', 'Give up', 'btn ghost small')}</div></form>` : ''}`;
   if (!clientHints && m?.video && !submitted && !hasHint && mode === 'audio')
     requestHint({source: m.video, kind: selected, window: m.videoWindow}).catch(() => {});
   const controls = protectedHintsAvailable
@@ -1771,7 +1771,7 @@ function musicView(g) {
         submitted && !hasHint ? 'disabled' : '',
       )
     : button('music-mode:audio', 'No video clue for this track', 'unlocked', 'disabled');
-  return `${mediaElement(m, hasHint && protectedHintsAvailable, mode, a.cover)}<div class="hint-buttons music-mode-buttons">${button('music-mode:audio', hintLabel('Audio only', mode === 'audio' ? 'Playing' : 'Listen'), mode === 'audio' ? 'unlocked' : '')}${controls}</div>${!submitted ? `<form class="answer-form" data-form="anime"><div class="form-line">${field('answer', 'Which anime is this track from?')}<button class="btn" type="submit">${t('game.answer.check')}</button></div><div class="form-actions"><span class="subtle">${fmt(roundScore(selected, {correct: true, hints: g.hints.length}))} points available · complete audio track</span>${button('giveup', 'Give up', 'btn ghost small')}</div></form>` : ''}`;
+  return `${mediaElement(m, hasHint && protectedHintsAvailable, mode, a.cover)}<div class="hint-buttons music-mode-buttons">${button('music-mode:audio', hintLabel('Audio only', mode === 'audio' ? 'Playing' : 'Listen'), mode === 'audio' ? 'unlocked' : '')}${controls}</div>${!submitted ? `<form class="answer-form" data-form="anime"><div class="form-line">${field('answer', 'Which cartoon is this track from?')}<button class="btn" type="submit">${t('game.answer.check')}</button></div><div class="form-actions"><span class="subtle">${fmt(roundScore(selected, {correct: true, hints: g.hints.length}))} points available · complete audio track</span>${button('giveup', 'Give up', 'btn ghost small')}</div></form>` : ''}`;
 }
 const ANIDLE_MILESTONES = {13: 'Cover', 18: 'Synopsis', 22: 'Character'};
 function anidleTrack(g) {
@@ -1804,7 +1804,7 @@ function anidleCellLabel(key) {
 function anidleChipList(items) {
   if (!items.length) return '<span class="anidle-none">—</span>';
   // Every value is shown: matches first, then close, then the rest.
-  const {visible, hidden} = groupAnidleTags(items, {locale: getLanguage()});
+  const {visible, hidden} = groupToondleTags(items, {locale: getLanguage()});
   return `<div class="anidle-chip-list">${[...visible, ...hidden]
     .map(
       ([text, state]) =>
@@ -1826,13 +1826,13 @@ function anidleView(g) {
     done = g.done;
   const form = done
     ? ''
-    : `<form class="answer-form anidle-form" data-form="anidle"><div class="form-line">${field('answer', 'Which anime is it?')}<button type="submit" class="btn">${t('game.guess.button')}</button></div><div class="form-actions">${!hardcore && g.attempt > 3 && clueTarget(g.attempt) ? button('skip-anidle', `Skip to ${g.attempt < 13 ? 'first' : g.attempt < 18 ? 'next' : 'last'} clue <small>guess ${clueTarget(g.attempt)}</small>`, 'btn secondary small') : '<span></span>'}${button('giveup', 'Give up', 'btn ghost small')}</div></form>`;
+    : `<form class="answer-form anidle-form" data-form="anidle"><div class="form-line">${field('answer', 'Which cartoon is it?')}<button type="submit" class="btn">${t('game.guess.button')}</button></div><div class="form-actions">${!hardcore && g.attempt > 3 && clueTarget(g.attempt) ? button('skip-anidle', `Skip to ${g.attempt < 13 ? 'first' : g.attempt < 18 ? 'next' : 'last'} clue <small>guess ${clueTarget(g.attempt)}</small>`, 'btn secondary small') : '<span></span>'}${button('giveup', 'Give up', 'btn ghost small')}</div></form>`;
   if (!g.guesses.length)
     return `${track}${!hardcore && g.attempt >= 13 ? anidleClues(g, target) : ''}${form}<p class="anidle-empty">${t('anidle.intro')}</p>`;
   const head = ['anime', 'year', 'studio', 'source', 'rating', 'genres', 'tags']
     .map((key) => `<th scope="col">${t('anidle.column.' + key)}</th>`)
     .join('');
-  return `${track}${!hardcore && g.attempt >= 13 ? anidleClues(g, target) : ''}${form}<div class="anidle-table-head"><div class="anidle-legend" aria-label="Colour key"><span><i class="is-hit"></i>${t('anidle.match')}</span><span><i class="is-near"></i>${t('anidle.close')}</span><span><i class="is-miss"></i>${t('anidle.no.match')}</span><span>▲ later · higher&nbsp;&nbsp;▼ earlier · lower</span></div><div class="summary-toggle"><button type="button" data-action="toggle-summary" role="switch" aria-checked="${state.showSummary !== false}" aria-controls="anidle-summary">${t('anidle.known')} <span class="switch ${state.showSummary !== false ? 'on' : ''}"></span></button></div></div><div class="anidle-table-wrap"><table class="anidle-table" role="table"><caption class="sr-only">Your guesses compared with the target anime</caption><thead><tr>${head}</tr></thead>${anidleSummaryView(g, target)}<tbody>${[
+  return `${track}${!hardcore && g.attempt >= 13 ? anidleClues(g, target) : ''}${form}<div class="anidle-table-head"><div class="anidle-legend" aria-label="Colour key"><span><i class="is-hit"></i>${t('anidle.match')}</span><span><i class="is-near"></i>${t('anidle.close')}</span><span><i class="is-miss"></i>${t('anidle.no.match')}</span><span>▲ later · higher&nbsp;&nbsp;▼ earlier · lower</span></div><div class="summary-toggle"><button type="button" data-action="toggle-summary" role="switch" aria-checked="${state.showSummary !== false}" aria-controls="anidle-summary">${t('anidle.known')} <span class="switch ${state.showSummary !== false ? 'on' : ''}"></span></button></div></div><div class="anidle-table-wrap"><table class="anidle-table" role="table"><caption class="sr-only">Your guesses compared with the target cartoon</caption><thead><tr>${head}</tr></thead>${anidleSummaryView(g, target)}<tbody>${[
     ...g.guesses,
   ]
     .reverse()
@@ -1942,11 +1942,11 @@ function libraryView() {
   const pageButtons = [...new Set([1, libraryPage - 1, libraryPage, libraryPage + 1, pages])]
     .filter((n) => n >= 1 && n <= pages)
     .sort((a, b) => a - b);
-  return `<section class="pool-heading"><div><span class="mode-label">Media pool</span><h1>${t('library.title')}</h1><p>Browse the scenes, characters and music behind your rounds. Heads-up: this page shows answers.</p></div><div class="pool-totals"><div><strong>${fmt(pack.anime.length)}</strong><span>anime</span></div><div><strong>${fmt(sum(counts.screenshot))}</strong><span>scene sets</span></div><div><strong>${fmt(sum(counts.character))}</strong><span>characters</span></div><div><strong>${fmt(sum(counts.opening) + sum(counts.ending))}</strong><span>tracks</span></div></div></section><div class="pool-toolbar"><div class="pool-search-field"><span aria-hidden="true">⌕</span><input id="library-search" type="search" value="${esc(libraryQuery)}" placeholder="Search a title, alias or character" autocomplete="off" aria-label="Search anime or characters"></div><label class="pool-select"><span>${t('pool.genre')}</span><select id="library-genre"><option value="all">${t('pool.genre.all')}</option>${libraryGenres()
+  return `<section class="pool-heading"><div><span class="mode-label">Media pool</span><h1>${t('library.title')}</h1><p>Browse the scenes, characters and music behind your rounds. Heads-up: this page shows answers.</p></div><div class="pool-totals"><div><strong>${fmt(pack.anime.length)}</strong><span>cartoon</span></div><div><strong>${fmt(sum(counts.screenshot))}</strong><span>scene sets</span></div><div><strong>${fmt(sum(counts.character))}</strong><span>characters</span></div><div><strong>${fmt(sum(counts.opening) + sum(counts.ending))}</strong><span>tracks</span></div></div></section><div class="pool-toolbar"><div class="pool-search-field"><span aria-hidden="true">⌕</span><input id="library-search" type="search" value="${esc(libraryQuery)}" placeholder="Search a title, alias or character" autocomplete="off" aria-label="Search cartoons or characters"></div><label class="pool-select"><span>${t('pool.genre')}</span><select id="library-genre"><option value="all">${t('pool.genre.all')}</option>${libraryGenres()
     .map((g) => `<option value="${esc(g)}" ${libraryGenre === g ? 'selected' : ''}>${esc(g)}</option>`)
     .join(
       '',
-    )}</select></label><label class="pool-select"><span>${t('pool.sort')}</span><select id="library-sort">${LIBRARY_SORTS.map(([id, label]) => `<option value="${id}" ${librarySort === id ? 'selected' : ''}>${label}</option>`).join('')}</select></label></div><div class="pool-chips" role="group" aria-label="Category">${[['all', 'All', ''], ...CATEGORIES.map((c) => [c.id, c.name, catIcon(c.id)])].map(([id, label, icon]) => button('library-cat:' + id, `${icon ? `<span aria-hidden="true">${icon}</span> ` : ''}${label}`, 'pool-chip' + (libraryCategory === id ? ' selected' : ''), `aria-pressed="${libraryCategory === id}"`)).join('')}</div><p class="pool-results-count" id="pool-results">${fmt(filtered.length)} anime${pages > 1 ? ` · page ${libraryPage} of ${pages}` : ''}${filteredView ? ` · ${button('clear-library', 'Clear filters', 'link-button')}` : ''}</p><div class="pool-grid">${!visible.length ? `<div class="library-empty" role="status"><h3>${t('pool.no.results')}</h3><p>Try another title or character name, or loosen the filters.</p>${button('clear-library', 'Clear filters', 'btn ghost small')}</div>` : visible.map(libraryCard).join('')}</div>${pages > 1 ? `<nav class="library-pagination" aria-label="Pages">${button('library-page:' + String(libraryPage - 1), '‹', 'btn ghost small', 'aria-label="Previous page" ' + (libraryPage <= 1 ? 'disabled' : ''))}${pageButtons.map((n, i) => `${i && n - pageButtons[i - 1] > 1 ? '<span class="page-gap">…</span>' : ''}${button('library-page:' + n, String(n), 'btn ghost small page-number' + (n === libraryPage ? ' selected' : ''), n === libraryPage ? 'aria-current="page"' : '')}`).join('')}${button('library-page:' + String(libraryPage + 1), '›', 'btn ghost small', 'aria-label="Next page" ' + (libraryPage >= pages ? 'disabled' : ''))}</nav>` : ''}<details class="pool-manage"><summary>Manage media pack · <strong>${esc(pack.name)}</strong></summary><p class="subtle">Export the pool, import your own pack, or go back to the default collection.</p><div class="library-tools">${button('export-pack', 'Export pack', 'btn secondary small')}${button('import-pack', 'Import pack', 'btn ghost small')}${packKey() !== starter.key ? button('restore-pack', 'Restore default pool', 'btn ghost small') : ''}<input type="file" id="import-file" accept="application/json,.json" hidden></div></details>${libraryDetail ? libraryDetailView(anime(libraryDetail)) : ''}${editing ? editorView(anime(editing)) : ''}`;
+    )}</select></label><label class="pool-select"><span>${t('pool.sort')}</span><select id="library-sort">${LIBRARY_SORTS.map(([id, label]) => `<option value="${id}" ${librarySort === id ? 'selected' : ''}>${label}</option>`).join('')}</select></label></div><div class="pool-chips" role="group" aria-label="Category">${[['all', 'All', ''], ...CATEGORIES.map((c) => [c.id, c.name, catIcon(c.id)])].map(([id, label, icon]) => button('library-cat:' + id, `${icon ? `<span aria-hidden="true">${icon}</span> ` : ''}${label}`, 'pool-chip' + (libraryCategory === id ? ' selected' : ''), `aria-pressed="${libraryCategory === id}"`)).join('')}</div><p class="pool-results-count" id="pool-results">${fmt(filtered.length)} cartoons${pages > 1 ? ` · page ${libraryPage} of ${pages}` : ''}${filteredView ? ` · ${button('clear-library', 'Clear filters', 'link-button')}` : ''}</p><div class="pool-grid">${!visible.length ? `<div class="library-empty" role="status"><h3>${t('pool.no.results')}</h3><p>Try another title or character name, or loosen the filters.</p>${button('clear-library', 'Clear filters', 'btn ghost small')}</div>` : visible.map(libraryCard).join('')}</div>${pages > 1 ? `<nav class="library-pagination" aria-label="Pages">${button('library-page:' + String(libraryPage - 1), '‹', 'btn ghost small', 'aria-label="Previous page" ' + (libraryPage <= 1 ? 'disabled' : ''))}${pageButtons.map((n, i) => `${i && n - pageButtons[i - 1] > 1 ? '<span class="page-gap">…</span>' : ''}${button('library-page:' + n, String(n), 'btn ghost small page-number' + (n === libraryPage ? ' selected' : ''), n === libraryPage ? 'aria-current="page"' : '')}`).join('')}${button('library-page:' + String(libraryPage + 1), '›', 'btn ghost small', 'aria-label="Next page" ' + (libraryPage >= pages ? 'disabled' : ''))}</nav>` : ''}<details class="pool-manage"><summary>Manage media pack · <strong>${esc(pack.name)}</strong></summary><p class="subtle">Export the pool, import your own pack, or go back to the default collection.</p><div class="library-tools">${button('export-pack', 'Export pack', 'btn secondary small')}${button('import-pack', 'Import pack', 'btn ghost small')}${packKey() !== starter.key ? button('restore-pack', 'Restore default pool', 'btn ghost small') : ''}<input type="file" id="import-file" accept="application/json,.json" hidden></div></details>${libraryDetail ? libraryDetailView(anime(libraryDetail)) : ''}${editing ? editorView(anime(editing)) : ''}`;
 }
 function editorView(a) {
   return `<section class="panel editor" id="media-editor"><div class="section-top"><h2>${titleMarkup(a)}</h2>${button('close-editor', 'Close', 'btn ghost small')}</div><form data-form="editor"><div class="editor-body"><div class="field wide"><label for="screenshots">Screenshot URLs (one per line, up to three)</label><textarea name="screenshots" id="screenshots">${esc(
@@ -1954,7 +1954,7 @@ function editorView(a) {
       .slice(0, 3)
       .filter((s) => !s.startsWith('data:'))
       .join('\n'),
-  )}</textarea><p class="subtle">Or upload images. Empty fields keep the existing media.</p><input class="file-input" type="file" name="screenshot-files" accept="image/png,image/jpeg,image/webp,image/gif" multiple aria-label="Upload screenshots"></div><div class="field wide"><label for="characterImage">Character image URL</label><input id="characterImage" name="characterImage" type="text" value="${esc(a.characterImage?.startsWith('data:') ? '' : a.characterImage || '')}"><input class="file-input" type="file" name="character-file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Upload character image"></div>${['opening', 'ending'].map((type) => `<div class="field"><h3 style="margin-bottom:14px">${type === 'opening' ? 'Opening' : 'Ending'}</h3><label for="${type}-audio">Audio URL</label><input id="${type}-audio" name="${type}-audio" value="${esc(a[type]?.audio?.startsWith('data:') ? '' : a[type]?.audio || '')}"><input class="file-input" type="file" name="${type}-audio-file" accept="audio/mpeg,audio/wav,audio/ogg,audio/webm" aria-label="${type}-Upload audio"><label for="${type}-video" style="margin-top:12px">Video URL (optional)</label><input id="${type}-video" name="${type}-video" value="${esc(a[type]?.video?.startsWith('data:') ? '' : a[type]?.video || '')}"><input class="file-input" type="file" name="${type}-video-file" accept="video/mp4,video/webm" aria-label="${type}-Upload video"><div style="margin-top:12px">${button(`preview:${a.id}:${type}`, a[type] ? '▶ Listen to clip' : 'No clip available', 'btn secondary small', a[type] ? '' : 'disabled')}</div></div>`).join('')}<div class="wide window-editor"><h4>Opening: allowed video window</h4><div class="window-fields"><div class="field"><label for="opening-start">Start (seconds)</label><input id="opening-start" name="opening-start" type="number" min="0" step="0.1" placeholder="Automatic: 35 %" value="${a.opening?.videoWindow?.startSeconds ?? ''}"></div><div class="field"><label for="opening-end">End (seconds)</label><input id="opening-end" name="opening-end" type="number" min="0" step="0.1" placeholder="Automatic: 65 %" value="${a.opening?.videoWindow?.endSeconds ?? ''}"></div></div><p>Leave both fields empty for 35–65% of the video. The video clue only plays inside this window. Audio remains complete.</p></div><p class="subtle wide">Hint videos should not reveal the anime title. Use media you have permission to use. Each upload is limited to 25 MB and stays on this device. </p><div class="wide"><button class="btn" type="submit">Save media & start new games</button></div></div></form></section>`;
+  )}</textarea><p class="subtle">Or upload images. Empty fields keep the existing media.</p><input class="file-input" type="file" name="screenshot-files" accept="image/png,image/jpeg,image/webp,image/gif" multiple aria-label="Upload screenshots"></div><div class="field wide"><label for="characterImage">Character image URL</label><input id="characterImage" name="characterImage" type="text" value="${esc(a.characterImage?.startsWith('data:') ? '' : a.characterImage || '')}"><input class="file-input" type="file" name="character-file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Upload character image"></div>${['opening', 'ending'].map((type) => `<div class="field"><h3 style="margin-bottom:14px">${type === 'opening' ? 'Opening' : 'Ending'}</h3><label for="${type}-audio">Audio URL</label><input id="${type}-audio" name="${type}-audio" value="${esc(a[type]?.audio?.startsWith('data:') ? '' : a[type]?.audio || '')}"><input class="file-input" type="file" name="${type}-audio-file" accept="audio/mpeg,audio/wav,audio/ogg,audio/webm" aria-label="${type}-Upload audio"><label for="${type}-video" style="margin-top:12px">Video URL (optional)</label><input id="${type}-video" name="${type}-video" value="${esc(a[type]?.video?.startsWith('data:') ? '' : a[type]?.video || '')}"><input class="file-input" type="file" name="${type}-video-file" accept="video/mp4,video/webm" aria-label="${type}-Upload video"><div style="margin-top:12px">${button(`preview:${a.id}:${type}`, a[type] ? '▶ Listen to clip' : 'No clip available', 'btn secondary small', a[type] ? '' : 'disabled')}</div></div>`).join('')}<div class="wide window-editor"><h4>Opening: allowed video window</h4><div class="window-fields"><div class="field"><label for="opening-start">Start (seconds)</label><input id="opening-start" name="opening-start" type="number" min="0" step="0.1" placeholder="Automatic: 35 %" value="${a.opening?.videoWindow?.startSeconds ?? ''}"></div><div class="field"><label for="opening-end">End (seconds)</label><input id="opening-end" name="opening-end" type="number" min="0" step="0.1" placeholder="Automatic: 65 %" value="${a.opening?.videoWindow?.endSeconds ?? ''}"></div></div><p>Leave both fields empty for 35–65% of the video. The video clue only plays inside this window. Audio remains complete.</p></div><p class="subtle wide">Hint videos should not reveal the cartoon title. Use media you have permission to use. Each upload is limited to 25 MB and stays on this device. </p><div class="wide"><button class="btn" type="submit">Save media & start new games</button></div></div></form></section>`;
 }
 function render() {
   if (selected === ZOOM.id && !loopCategoryAvailable(ZOOM.id)) selected = state.loopCategory = 'screenshot';
@@ -2034,7 +2034,7 @@ function syncFullscreenButton() {
 document.addEventListener('fullscreenchange', syncFullscreenButton);
 document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
 // One remembered volume for opening/ending audio and video, kept in this browser.
-const VOLUME_KEY = 'aniloop-volume';
+const VOLUME_KEY = 'toonloop-volume';
 function savedVolume() {
   try {
     const v = Number(localStorage.getItem(VOLUME_KEY));
@@ -2100,7 +2100,7 @@ function celebrateAnswer() {
   const effect = social.rewards?.slots?.effect;
   if (effect && !result.classList.contains('wrong')) celebrate(effect);
 }
-// Synopses are only needed for one Anidle clue, so they load in the background on demand.
+// Synopses are only needed for one Toondle clue, so they load in the background on demand.
 let synopsisCache = null,
   synopsisRequest = null;
 function loadSynopses() {
@@ -2157,10 +2157,10 @@ function go(newView, {historyMode = 'push'} = {}) {
   view = helpRoute ? 'home' : newView;
   const hash = routeHash({view: newView, selected, mode: state.mode, tab: appearance.tab()});
   if (historyMode !== 'none') {
-    if (historyMode === 'replace') window.history.replaceState({aniloop: true, scroll: 0}, '', hash);
+    if (historyMode === 'replace') window.history.replaceState({toonloop: true, scroll: 0}, '', hash);
     else if (location.hash !== hash) {
       window.history.replaceState({...window.history.state, scroll: scrollY}, '', location.href);
-      window.history.pushState({aniloop: true, aniloopPrevious: true, scroll: 0}, '', hash);
+      window.history.pushState({toonloop: true, toonloopPrevious: true, scroll: 0}, '', hash);
     }
   }
   lastRouteURL = location.href;
@@ -2198,7 +2198,7 @@ function confirmDialog(title, body, action, label) {
   dialog.showModal();
 }
 function help() {
-  dialog.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${t('help.title')}</h2>${button('close-dialog', '×', '', 'aria-label="Close dialog"')}</div><div class="help-copy"><p>${t('anidle.help.related')}</p><p>${t('zoom.help')}</p><p>${t('infinity.help.round')}</p><h3>Category loop</h3><p>Want only screenshots, or only openings? Switch to <strong>⟳ Category loop</strong> and pick a category. Every loop round has three questions (one game for Anidle); finish it and start the next round with one click. Each category keeps its own round counter, best score and average, separate from Infinity and the daily quiz.</p><h3>${t('infinity.help.scoring')}</h3><ul><li><strong>Screenshots:</strong> Three questions worth 10,000 points each. Every additional clue costs 2,500 points. Each question has three real scenes, selected randomly.</li><li><strong>Characters:</strong> Three questions with four characters each. Earn 2,000 points for each name and 500 for their anime. Partial answers count.</li><li><strong>Openings & Endings:</strong> Three questions per category, worth 5,000 points each. Hear the complete opening or ending. Unlock a blurred video clue for 2,500 points. Opening video is locked to 35–65% of the clip by default. Ending video is complete, allows free seeking, and includes a blurred cover.</li><li><strong>Anidle:</strong> Earn 10,000 points on guesses 1–3, then lose 500 per guess, including skips. You have 22 guesses, with 500 points available on the last. Cover clue at guess 13, synopsis at 18, most popular character at 22. The summary combines evidence from previous guesses.</li></ul><p>In Anidle, green means a match and amber a secondary tag. Arrows show whether the target year or rating is higher or lower. Ratings are saved catalog values; each guess shows its source. Missing values appear as —.</p><h3>Easy, Medium, Hard</h3><p>Each category except Anidle includes one Easy, Medium, and Hard question. Anime, characters, and scenes are randomly drawn from matching pools. Previous-round titles are avoided where possible. Anidle draws from anime with complete comparison data.</p><h3>Daily quiz & saves</h3><p>${cloudMode ? 'The daily quiz is the same for everyone, resets at midnight UTC and needs an account: you get one attempt, and the server checks every answer. Infinity and Category loops need no account and are saved in your browser; signed-in players also get a cloud copy.' : 'The Daily resets at midnight UTC. Sign in for one server-checked attempt a day, a leaderboard score and a Daily streak. Guests can play Daily practice, Infinity and Category loops on this device.'}</p></div>`;
+  dialog.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${t('help.title')}</h2>${button('close-dialog', '×', '', 'aria-label="Close dialog"')}</div><div class="help-copy"><p>${t('anidle.help.related')}</p><p>${t('zoom.help')}</p><p>${t('infinity.help.round')}</p><h3>Category loop</h3><p>Want only screenshots, or only openings? Switch to <strong>⟳ Category loop</strong> and pick a category. Every loop round has three questions (one game for Toondle); finish it and start the next round with one click. Each category keeps its own round counter, best score and average, separate from Infinity and the daily quiz.</p><h3>${t('infinity.help.scoring')}</h3><ul><li><strong>Screenshots:</strong> Three questions worth 10,000 points each. Every additional clue costs 2,500 points. Each question has three real scenes, selected randomly.</li><li><strong>Characters:</strong> Three questions with four characters each. Earn 2,000 points for each name and 500 for their cartoon. Partial answers count.</li><li><strong>Openings & Endings:</strong> Three questions per category, worth 5,000 points each. Hear the complete opening or ending. Unlock a blurred video clue for 2,500 points. Opening video is locked to 35–65% of the clip by default. Ending video is complete, allows free seeking, and includes a blurred cover.</li><li><strong>Toondle:</strong> Earn 10,000 points on guesses 1–3, then lose 500 per guess, including skips. You have 22 guesses, with 500 points available on the last. Cover clue at guess 13, synopsis at 18, most popular character at 22. The summary combines evidence from previous guesses.</li></ul><p>In Toondle, green means a match and amber a secondary tag. Arrows show whether the target year or rating is higher or lower. Ratings are saved catalog values; each guess shows its source. Missing values appear as —.</p><h3>Easy, Medium, Hard</h3><p>Each category except Toondle includes one Easy, Medium, and Hard question. Cartoons, characters, and scenes are randomly drawn from matching pools. Previous-round titles are avoided where possible. Toondle draws from cartoons with complete comparison data.</p><h3>Daily quiz & saves</h3><p>${cloudMode ? 'The daily quiz is the same for everyone, resets at midnight UTC and needs an account: you get one attempt, and the server checks every answer. Infinity and Category loops need no account and are saved in your browser; signed-in players also get a cloud copy.' : 'The Daily resets at midnight UTC. Sign in for one server-checked attempt a day, a leaderboard score and a Daily streak. Guests can play Daily practice, Infinity and Category loops on this device.'}</p></div>`;
   dialog.showModal();
 }
 function resolveTitle(value) {
@@ -2280,7 +2280,7 @@ async function handleAction(action) {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'})),
       link = document.createElement('a');
     link.href = url;
-    link.download = 'aniloop-account-data.json';
+    link.download = 'toonloop-account-data.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     return;
@@ -2484,7 +2484,7 @@ async function handleAction(action) {
       src = questionFrames(session().games.screenshot, r)[i];
     if (!src) return;
     dialog.classList.add('scene-dialog');
-    dialog.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">Question ${r + 1} · Scene ${i + 1}</h2>${button('close-dialog', '×', '', 'aria-label="Close dialog"')}</div><img class="scene-large" ${fastSrc(src, 1600, esc)} alt="Anime scene ${i + 1} of question ${r + 1}">`;
+    dialog.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">Question ${r + 1} · Scene ${i + 1}</h2>${button('close-dialog', '×', '', 'aria-label="Close dialog"')}</div><img class="scene-large" ${fastSrc(src, 1600, esc)} alt="Cartoon scene ${i + 1} of question ${r + 1}">`;
     dialog.querySelector('img').addEventListener('error', (e) => recoverImage(e.target), {once: true});
     dialog.showModal();
     return;
@@ -2497,7 +2497,7 @@ async function handleAction(action) {
     dialog.close();
     stopAudio();
     if (helpRoute) {
-      if (window.history.state?.aniloopPrevious) window.history.back();
+      if (window.history.state?.toonloopPrevious) window.history.back();
       else go('home', {historyMode: 'replace'});
     }
     return;
@@ -2653,7 +2653,7 @@ async function handleAction(action) {
     return;
   }
   if (action === 'skip-anidle') {
-    if (skipAnidle(session())) {
+    if (skipToondle(session())) {
       recordInfinityAnswer(false);
       persist();
       render();
@@ -2677,7 +2677,7 @@ async function handleAction(action) {
       a = anime(id),
       m = a[type];
     if (!m) {
-      toast('No clip is available for this anime.');
+      toast('No clip is available for this cartoon.');
       return;
     }
     if (m.demo) {
@@ -2694,7 +2694,7 @@ async function handleAction(action) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'AniLoop-result.png';
+    link.download = 'ToonLoop-result.png';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     return;
@@ -2754,7 +2754,7 @@ async function handleAction(action) {
       url = URL.createObjectURL(blob),
       a = document.createElement('a');
     a.href = url;
-    a.download = 'aniloop-media-pack.json';
+    a.download = 'toonloop-media-pack.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     return;
@@ -2839,7 +2839,7 @@ async function saveEditor(form) {
     } else a.opening.videoWindow = {startFraction: 0.35, endFraction: 0.65};
   }
   newPack.key = uid();
-  newPack.name = packKey() === starter.key ? 'My anime media pack' : pack.name;
+  newPack.name = packKey() === starter.key ? 'My cartoon media pack' : pack.name;
   newPack.demo = newPack.anime.some((a) => a.opening?.demo || a.ending?.demo);
   validatePack(newPack);
   createSession('infinity', 1, 'validate', newPack.anime, newPack.key);
@@ -2897,7 +2897,7 @@ async function submit(form) {
     const value = String(data.get('answer')).trim(),
       guess = resolveTitle(value);
     if (!guess) {
-      toast('Choose an anime from the suggestions or give up.');
+      toast('Choose an cartoon from the suggestions or give up.');
       return;
     }
     const target = anime(g.questions[g.index]);
@@ -2941,11 +2941,11 @@ async function submit(form) {
     const value = String(data.get('answer')).trim(),
       guess = resolveTitle(value);
     if (!guess) {
-      toast('Choose an anime from the suggestions.');
+      toast('Choose an cartoon from the suggestions.');
       return;
     }
     if (g.guesses.some((x) => sameSeries(anime(x.id), guess))) {
-      toast('You have already guessed this anime.');
+      toast('You have already guessed this cartoon.');
       return;
     }
     recordActivity(state, s);
@@ -3038,7 +3038,7 @@ async function quizAnswer(type, data, quiz) {
   const value = String(data.get('answer') || '').trim();
   if (!resolveTitle(value)) {
     toast(
-      type === 'anidle' ? 'Choose an anime from the suggestions.' : 'Choose an anime from the suggestions or give up.',
+      type === 'anidle' ? 'Choose an cartoon from the suggestions.' : 'Choose an cartoon from the suggestions or give up.',
     );
     return;
   }
@@ -3360,7 +3360,7 @@ app.addEventListener('change', async (e) => {
       window.pendingPack = imported;
       confirmDialog(
         'Activate media pack?',
-        `“${esc(imported.name)}” contains ${imported.anime.length} anime. Activating it replaces your current pack and starts new games. Export your current pack first to keep it.`,
+        `“${esc(imported.name)}” contains ${imported.anime.length} cartoons. Activating it replaces your current pack and starts new games. Export your current pack first to keep it.`,
         'confirm-import',
         'Activate',
       );
@@ -3417,10 +3417,10 @@ async function init() {
   // The pool is ~800 KB compressed; show a branded loading screen instead of a blank page meanwhile.
   if (!app.firstElementChild)
     app.innerHTML =
-      '<div class="boot-loading" role="status"><img src="assets/mark.svg" alt="" width="56" height="56"><strong>AniLoop</strong><span>Loading the anime library…</span><span class="boot-bar" aria-hidden="true"></span></div>';
+      '<div class="boot-loading" role="status"><img src="assets/mark.svg" alt="" width="56" height="56"><strong>ToonLoop</strong><span>Loading the cartoon library…</span><span class="boot-bar" aria-hidden="true"></span></div>';
   try {
     const response = await fetch('data/pool-lite.json');
-    if (!response.ok) throw new Error('Could not load the anime pool.');
+    if (!response.ok) throw new Error('Could not load the cartoon pool.');
     starter = validatePack(await response.json());
     let custom;
     try {
@@ -3508,7 +3508,7 @@ async function init() {
       }
     }, 1000);
   } catch (error) {
-    app.innerHTML = `<main class="page"><div class="panel"><h1>AniLoop could not start.</h1><p style="margin-top:20px">${esc(error.message)} ${cloudMode ? 'Check the Supabase project configuration and deployed Edge Function.' : 'Start the project with python3 server.py and open localhost:8097.'}</p></div></main>`;
+    app.innerHTML = `<main class="page"><div class="panel"><h1>ToonLoop could not start.</h1><p style="margin-top:20px">${esc(error.message)} ${cloudMode ? 'Check the Supabase project configuration and deployed Edge Function.' : 'Start the project with python3 server.py and open localhost:8097.'}</p></div></main>`;
   }
 }
 document.addEventListener('visibilitychange', async () => {
@@ -3676,7 +3676,7 @@ const onlineQuestion = {
       answer = game.answers?.[0] || {};
     const mark = (ok, text) => `<span class="${ok ? 'ov-ok' : 'ov-miss'}">${ok ? '✓' : '✗'} ${text}</span>`;
     if (category === 'character') {
-      // One line per character, in the same order in every column: name and anime are graded separately.
+      // One line per character, in the same order in every column: name and cartoon are graded separately.
       const entries = answer.entries || [];
       const correct = game.questions[0].map((id, i) => {
         const a = anime(id);
@@ -3691,8 +3691,8 @@ const onlineQuestion = {
         titles = entries.filter((e) => e.anime).length;
       return {
         score,
-        correct: `<strong class="ov-spacer" aria-hidden="true">&nbsp;</strong><span class="ov-note">Character · anime</span><ol class="ov-characters">${correct.join('')}</ol>`,
-        given: `<span class="ov-note">${names}/4 names · ${titles}/4 anime</span><ol class="ov-characters">${given.join('')}</ol>`,
+        correct: `<strong class="ov-spacer" aria-hidden="true">&nbsp;</strong><span class="ov-note">Character · cartoon</span><ol class="ov-characters">${correct.join('')}</ol>`,
+        given: `<span class="ov-note">${names}/4 names · ${titles}/4 cartoons</span><ol class="ov-characters">${given.join('')}</ol>`,
       };
     }
     const target = anime(game.questions[0]);

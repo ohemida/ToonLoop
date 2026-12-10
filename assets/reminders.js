@@ -12,7 +12,7 @@ function decodeKey(value) {
 }
 
 export function createReminderSettings(ctx) {
-  const marker = 'aniloop-reminder-account';
+  const marker = 'toonloop-reminder-account';
   let publicKey = '';
   let enabled = false;
   let busy = false;
@@ -72,7 +72,7 @@ export function createReminderSettings(ctx) {
           Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
         if (permission !== 'granted') throw new Error('Notifications are blocked on this device.');
         const registration = await installServiceWorker();
-        if (!registration?.active) throw new Error('Reload AniLoop to finish installing notifications.');
+        if (!registration?.active) throw new Error('Reload ToonLoop to finish installing notifications.');
         let subscription = await registration.pushManager.getSubscription();
         subscription ??= await registration.pushManager.subscribe({
           userVisibleOnly: true,

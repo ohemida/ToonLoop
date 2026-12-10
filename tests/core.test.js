@@ -11,7 +11,7 @@ import {
   totalScore,
   roundScore,
   compareAnime,
-  skipAnidle,
+  skipToondle,
   matches,
   dayKey,
 } from '../core.js';
@@ -82,19 +82,19 @@ test('Score deductions and partial character answers', () => {
   ])
     assert.equal(roundScore('anidle', {correct: true, attempt}), score);
 });
-test('Anidle skip penalties survive serialization', () => {
+test('Toondle skip penalties survive serialization', () => {
   const s = make();
-  assert.equal(skipAnidle(s), false);
+  assert.equal(skipToondle(s), false);
   s.games.anidle.attempt = 4;
-  skipAnidle(s);
+  skipToondle(s);
   assert.equal(s.games.anidle.attempt, 13);
   const loaded = JSON.parse(JSON.stringify(s));
   assert.equal(roundScore('anidle', {correct: true, attempt: loaded.games.anidle.attempt}), 5000);
-  skipAnidle(loaded);
+  skipToondle(loaded);
   assert.equal(loaded.games.anidle.attempt, 18);
-  skipAnidle(loaded);
+  skipToondle(loaded);
   assert.equal(loaded.games.anidle.attempt, 22);
-  assert.equal(skipAnidle(loaded), false);
+  assert.equal(skipToondle(loaded), false);
 });
 test('Daily selection is deterministic; character tasks have distinct figures', () => {
   const a = createSession('daily', 'day', 'same-day', ids),
@@ -198,8 +198,8 @@ test('Every referenced pool asset exists locally or has a registered remote sour
   }
 });
 
-test('Anidle summary reveals only properties supported by guesses and tightens numeric bounds', async () => {
-  const {summarizeAnidle} = await import('../core.js');
+test('Toondle summary reveals only properties supported by guesses and tightens numeric bounds', async () => {
+  const {summarizeToondle} = await import('../core.js');
   const target = {
     id: 't',
     year: 2015,
@@ -220,11 +220,11 @@ test('Anidle summary reveals only properties supported by guesses and tightens n
     tags: ['School', 'Secret'],
   };
   const high = {id: 'h', year: 2016, score: 8.25, studio: 'Known', source: 'Manga', genres: ['Drama'], tags: ['Hero']};
-  const empty = summarizeAnidle([], [], target);
+  const empty = summarizeToondle([], [], target);
   assert.equal(empty.year.lower, null);
   assert.deepEqual(empty.tags, []);
   assert.deepEqual(empty.studios, []);
-  const summary = summarizeAnidle([{id: 'l'}, {id: 'h'}], [low, high], target);
+  const summary = summarizeToondle([{id: 'l'}, {id: 'h'}], [low, high], target);
   assert.deepEqual(summary.year, {lower: 2009, upper: 2015, exact: null});
   assert.equal(summary.score.lower, 8.26);
   assert.deepEqual(summary.genres, ['Action']);
@@ -245,7 +245,7 @@ test('All music sources are full sequences with playback starting at zero', () =
         assert.equal(a[kind].videoStartFraction, 0);
       }
 });
-test('Every Anidle candidate has a real synopsis, popular-character name and cover', async () => {
+test('Every Toondle candidate has a real synopsis, popular-character name and cover', async () => {
   const {eligible} = await import('../core.js');
   const candidates = realPack.anime.filter((a) => eligible(a, 'anidle'));
   assert.ok(candidates.length >= 70);
