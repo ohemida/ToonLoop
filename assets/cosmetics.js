@@ -118,8 +118,8 @@ export function nameMarkup(username, look = {}, esc) {
 export const bannerClass = (look) => (valid(look?.banner, 'banner') ? ` has-banner ${look.banner}` : '');
 
 const PARTICLES = {
-  'tl-effect-bubbles': {count: 26, glyphs: ['○', '◯'], colors: ['#bdeeff', '#7fdcff', '#ffffff']},
-  'tl-effect-donuts': {count: 24, glyphs: ['◎'], colors: ['#ff79b8', '#ffc2dd', '#d9a05b']},
+  'tl-effect-bubbles': {count: 24, glyphs: ['img:assets/cosmetics/p-bubble.svg'], colors: ['#bdeeff', '#7fdcff', '#ffffff']},
+  'tl-effect-donuts': {count: 24, glyphs: ['img:assets/cosmetics/p-donut.svg'], colors: ['#ff79b8', '#ffc2dd', '#d9a05b']},
   'tl-effect-portal': {count: 32, glyphs: ['✺', '✹', '✦'], colors: ['#7dff3b', '#e8ff9a', '#2fd04a']},
   'effect-sparkle': {count: 22, glyphs: ['✦', '✧', '⋆'], colors: ['#fff6c9', '#ffe08a', '#ffffff']},
   'effect-sakura': {count: 14, glyphs: ['POW!', 'BAM!', 'ZAP!', 'BOING!'], colors: ['#ffe14d', '#ff5a3c', '#4fd1ff', '#ff7ad1']},
@@ -142,7 +142,13 @@ export function celebrate(effect) {
   layer.setAttribute('aria-hidden', 'true');
   for (let i = 0; i < spec.count; i++) {
     const p = document.createElement('span');
-    p.textContent = spec.glyphs[i % spec.glyphs.length];
+    const glyph = spec.glyphs[i % spec.glyphs.length];
+    if (glyph.startsWith('img:')) {
+      const img = document.createElement('img');
+      img.src = glyph.slice(4);
+      img.alt = '';
+      p.append(img);
+    } else p.textContent = glyph;
     p.style.setProperty('--x', `${Math.round(Math.random() * 100)}vw`);
     p.style.setProperty('--dx', `${Math.round((Math.random() - 0.5) * 30)}vw`);
     p.style.setProperty('--delay', `${Math.round(Math.random() * 350)}ms`);
