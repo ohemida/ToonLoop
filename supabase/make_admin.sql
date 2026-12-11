@@ -1,4 +1,4 @@
--- Make an ToonLoop account an administrator (run once in the Supabase SQL Editor).
+-- Make a ToonLoop account an administrator (run once in the Supabase SQL Editor).
 -- Admin rights are stored by account id, so they survive every website or function update.
 -- Replace Insider with your exact ToonLoop username if it is different.
 INSERT INTO public.toonloop_admins(user_id)

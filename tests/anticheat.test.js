@@ -143,7 +143,7 @@ test('zoom crops match the CSS zoom window', () => {
 });
 
 test('the media endpoint streams only the processed image', async () => {
-  const token = await sealMedia('secret', {u: 'https://s4.anilist.co/c.png', w: 200, blur: 12});
+  const token = await sealMedia('secret', {u: 'https://static.wikia.nocookie.net/c.png', w: 200, blur: 12});
   let requested = '';
   const fetcher = async (url) => {
     requested = url;
@@ -151,14 +151,14 @@ test('the media endpoint streams only the processed image', async () => {
   };
   const response = await mediaResponse('secret', token, fetcher, {publicUrl: 'https://fn.example/toonloop'});
   assert.equal(response.status, 200);
-  // wsrv.nl refuses AniList, so it gets a server-only raw link to this function to blur.
+  // wsrv.nl gets no Referer, which Fandom requires, so it gets a server-only raw link to this function to blur.
   const via = new URL(requested);
   assert.equal(via.origin, 'https://wsrv.nl');
   assert.equal(via.searchParams.get('blur'), '12');
   const raw = via.searchParams.get('url').match(/^https:\/\/fn\.example\/toonloop\/media\/(.+)$/)[1];
-  assert.deepEqual(await openMedia('secret', raw), {u: 'https://s4.anilist.co/c.png', raw: true});
-  assert.equal(await upstreamFor(await openMedia('secret', raw), {secret: 'secret'}), 'https://s4.anilist.co/c.png');
-  assert.equal(await upstreamFor({u: 'https://s4.anilist.co/c.png', w: 360}), 'https://s4.anilist.co/c.png');
+  assert.deepEqual(await openMedia('secret', raw), {u: 'https://static.wikia.nocookie.net/c.png', raw: true});
+  assert.equal(await upstreamFor(await openMedia('secret', raw), {secret: 'secret'}), 'https://static.wikia.nocookie.net/c.png');
+  assert.equal(await upstreamFor({u: 'https://static.wikia.nocookie.net/c.png', w: 360}), 'https://static.wikia.nocookie.net/c.png');
   assert.equal(response.headers.get('Access-Control-Allow-Origin'), '*');
   assert.deepEqual([...new Uint8Array(await response.arrayBuffer())], [1, 2, 3]);
   assert.equal((await mediaResponse('secret', 'not-a-token', fetcher)).status, 404);

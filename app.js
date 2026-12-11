@@ -1422,7 +1422,7 @@ function modeToolbar() {
         'my-list-toggle',
         (isMyList() ? '✓ ' : '') + t('mylist'),
         'toolbar-chip' + (isMyList() ? ' selected' : ''),
-        'aria-pressed="' + isMyList() + '" title="Only use cartoon from your AniList"',
+        'aria-pressed="' + isMyList() + '" title="Only use cartoons from your AniList"',
       )
     : dailyView
       ? button(
