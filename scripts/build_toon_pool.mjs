@@ -182,7 +182,9 @@ const tercile = (rank, total) => (rank < total / 3 ? 'Easy' : rank < (2 * total)
 const clean = (text) => String(text || '').replace(/\s+/g, ' ').trim();
 const textless = (list) => (list || []).filter((i) => !i.iso_639_1).sort((a, b) => b.vote_average - a.vote_average);
 const seenTitles = new Set();
-const seenImages = new Set();
+// Portraits that show no character (food, places, title cards…), found by checking every picture by eye.
+const rejects = new Set(JSON.parse(await readFile(path.join(root, 'scripts/character-rejects.json'), 'utf8')));
+const seenImages = new Set(rejects);
 const entries = details
   .filter(Boolean)
   .map((d) => {
