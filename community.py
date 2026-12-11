@@ -261,15 +261,17 @@ class Community:
         needle=self.normalize(value);return bool(needle) and any(needle==self.normalize(v) for v in options)
     def title_match(self,value,anime):
         names = [anime.get(key) for key in ('title','englishTitle','alternativeTitle','japaneseTitle','romajiTitle')]
-        return self.match(value,[name for name in names if name] + anime.get('aliases',[]))
+        return self.match(value,[name for name in names if name] + anime.get('aliases',[]) + anime.get('seriesTitles',[]))
     def character_title_match(self,value,anime,character):
         # 1 for the character's own entry, 0.5 for another title it appears in (core.js characterCredit).
         if self.title_match(value,anime):return 1
         return 0.5 if character.get('works') and self.match(value,character['works']) else 0
     @staticmethod
     def same_series(a,b):
-        # Only the exact entry counts; other entries of a series are different answers (core.js sameSeries).
-        return bool(a and b) and a.get('canonicalId', a['id']) == b.get('canonicalId', b['id'])
+        # The same cartoon or another title of its franchise (core.js sameSeries).
+        if not (a and b):return False
+        if a.get('canonicalId', a['id']) == b.get('canonicalId', b['id']):return True
+        return b.get('title') in a.get('seriesTitles',[]) or a.get('title') in b.get('seriesTitles',[])
     def recalculate(self,run):
         if not isinstance(run,dict) or run.get('packKey')!=self.pack_key:raise APIError('Only complete rounds from the default pool can enter the leaderboard.')
         mode=run.get('mode');seed=run.get('seed')

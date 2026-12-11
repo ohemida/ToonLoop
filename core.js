@@ -18,15 +18,6 @@ export const CATEGORIES = [
     description: 'Familiar faces. Can you name them and their cartoon?',
   },
   {
-    id: 'opening',
-    name: 'Posters',
-    verb: 'Guess the cartoon',
-    icon: '✎',
-    max: 15000,
-    rounds: 3,
-    description: 'Poster art without the title. Which cartoon is it?',
-  },
-  {
     id: 'ending',
     name: 'Theme songs',
     verb: 'Guess the cartoon',
@@ -34,6 +25,15 @@ export const CATEGORIES = [
     max: 15000,
     rounds: 3,
     description: 'A few seconds of the theme song. Which cartoon is it?',
+  },
+  {
+    id: 'opening',
+    name: 'Posters',
+    verb: 'Guess the cartoon',
+    icon: '✎',
+    max: 15000,
+    rounds: 3,
+    description: 'Poster art without the title. Which cartoon is it?',
   },
   {
     id: 'anidle',
@@ -87,9 +87,10 @@ export function animeTitles(entry) {
     ...(entry.aliases || []),
   ].filter(Boolean);
 }
-/** Titles accepted as a correct answer: only the entry's own titles. Another entry of the same series is a different answer. */
+/** Titles accepted as a correct answer: the entry's own titles plus every title of its franchise (seriesTitles:
+ * a show and its movie, sequels, spin-offs; see scripts/fill_series.mjs). */
 export function answerTitles(entry) {
-  return animeTitles(entry);
+  return [...animeTitles(entry), ...(entry.seriesTitles || [])];
 }
 /** Titles accepted for a character's game/cartoon: only the titles it appears in. */
 export function characterTitles(entry, character) {
@@ -340,9 +341,11 @@ export const normalize = (value) =>
 export function matches(value, options) {
   return Boolean(normalize(value)) && options.some((x) => normalize(x) === normalize(value));
 }
-/** Only the exact entry counts: entries of one series (GTA III and GTA V) are different answers. */
+/** The same cartoon, or another title of its franchise: in Toondle, guessing either solves it. */
 export function sameSeries(a, b) {
-  return !!a && !!b && (a.canonicalId || a.id) === (b.canonicalId || b.id);
+  if (!a || !b) return false;
+  if ((a.canonicalId || a.id) === (b.canonicalId || b.id)) return true;
+  return (a.seriesTitles || []).includes(b.title) || (b.seriesTitles || []).includes(a.title);
 }
 function unknownComparison(guess) {
   return {

@@ -1788,14 +1788,11 @@ function reportQuestion() {
     actual: '',
   });
 }
-// Film or series: shown next to answers, because a show and its movie are different answers.
-const kindBadge = (a) =>
-  /^(tv|mv)-/.test(a?.id || '') ? ` <span class="kind-badge">${a.id.startsWith('tv-') ? 'Series' : 'Film'}</span>` : '';
 function resultView(g) {
   const score = g.scores[g.index],
     a = selected === 'character' ? null : anime(g.questions[g.index]),
     answer = g.answers[g.index];
-  return `<div class="result ${score === 0 ? 'wrong' : ''}" role="status"><strong>${t(score === 0 ? 'game.question.done' : 'game.good')}</strong><div class="result-score">${fmt(score)} points</div>${a ? `<p>The answer: <strong>${titleMarkup(a)}</strong>${kindBadge(a)}</p>` : ''}${answer?.value ? `<p class="subtle">Your answer: ${esc(answer.value)}</p>` : ''}${questionDailyStats(selected, g.index, g.guesses.length)}${g.done ? `<p style="margin-top:8px">Category complete: ${fmt(g.scores.reduce((a, b) => a + b, 0))} / ${fmt(cat(selected).max)} points.</p><div class="result-actions">${button('show-overview', 'Overview')}${isLoop() ? button('loop-next', '⟳ Next loop round', 'btn ghost') : nextCategoryButton('btn ghost')}</div>` : button('continue', 'Next question')}${button('report-question', '⚑ Wrong picture?', 'link-button report-question')}</div>`;
+  return `<div class="result ${score === 0 ? 'wrong' : ''}" role="status"><strong>${t(score === 0 ? 'game.question.done' : 'game.good')}</strong><div class="result-score">${fmt(score)} points</div>${a ? `<p>The answer: <strong>${titleMarkup(a)}</strong></p>` : ''}${answer?.value ? `<p class="subtle">Your answer: ${esc(answer.value)}</p>` : ''}${questionDailyStats(selected, g.index, g.guesses.length)}${g.done ? `<p style="margin-top:8px">Category complete: ${fmt(g.scores.reduce((a, b) => a + b, 0))} / ${fmt(cat(selected).max)} points.</p><div class="result-actions">${button('show-overview', 'Overview')}${isLoop() ? button('loop-next', '⟳ Next loop round', 'btn ghost') : nextCategoryButton('btn ghost')}</div>` : button('continue', 'Next question')}${button('report-question', '⚑ Wrong picture?', 'link-button report-question')}</div>`;
 }
 function statsView() {
   return statistics.view();
@@ -3573,7 +3570,7 @@ const onlineQuestion = {
     const score = game.scores[0] || 0,
       a = category === 'character' ? null : anime(game.questions[0]),
       answer = game.answers?.[0];
-    return `<div class="result ${score === 0 ? 'wrong' : ''}" role="status"><strong>${t(score === 0 ? 'game.question.done' : 'game.good')}</strong><div class="result-score">${fmt(score)} points</div>${a ? `<p>The answer: <strong>${titleMarkup(a)}</strong>${kindBadge(a)}</p>` : ''}${answer?.value ? `<p class="subtle">Your answer: ${esc(answer.value)}</p>` : ''}<div class="result-actions">${actions}</div></div>`;
+    return `<div class="result ${score === 0 ? 'wrong' : ''}" role="status"><strong>${t(score === 0 ? 'game.question.done' : 'game.good')}</strong><div class="result-score">${fmt(score)} points</div>${a ? `<p>The answer: <strong>${titleMarkup(a)}</strong></p>` : ''}${answer?.value ? `<p class="subtle">Your answer: ${esc(answer.value)}</p>` : ''}<div class="result-actions">${actions}</div></div>`;
   },
   leaderboard: async (mode = 'duel', duelTime = null) => {
     board.mode = mode;

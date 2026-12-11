@@ -943,7 +943,7 @@ test('admin daily answers follow the game order even if storage reorders keys', 
   const answers = await api.adminDailyAnswers(users.one);
   assert.deepEqual(
     answers.categories.map((c) => c.id),
-    ['screenshot', 'character', 'opening', 'ending', 'anidle', 'zoom'],
+    ['screenshot', 'character', 'ending', 'opening', 'anidle', 'zoom'],
   );
 });
 

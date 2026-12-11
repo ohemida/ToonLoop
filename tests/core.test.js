@@ -258,18 +258,20 @@ test('Invalid opening windows are rejected on import', () => {
   assert.throws(() => validatePack(p), /video window/);
 });
 
-test('only the exact title is correct; a character earns full points for its own title and half for another it appears in', async () => {
+test('any title of a franchise is correct; a character earns full points for its own title and half for another it appears in', async () => {
   const {answerTitles, characterCredit, creditPoints, sameSeries, matches, roundScore} = await import('../core.js');
-  const gta3 = {id: 'a', title: 'Grand Theft Auto III', aliases: ['GTA 3'], series: 's', seriesTitles: ['Grand Theft Auto V']};
-  const gta5 = {id: 'b', title: 'Grand Theft Auto V', aliases: ['GTA 5'], series: 's', seriesTitles: ['Grand Theft Auto III']};
-  assert.ok(!matches('GTA 3', answerTitles(gta5)), 'another game of the series is a wrong answer');
-  assert.ok(matches('GTA 5', answerTitles(gta5)));
-  assert.ok(!sameSeries(gta3, gta5) && sameSeries(gta5, {...gta5}));
-  const both = {name: 'Claude', works: ['Grand Theft Auto III', 'Grand Theft Auto V']};
-  assert.equal(characterCredit('GTA 5', gta5, both), 1);
-  assert.equal(characterCredit('Grand Theft Auto III', gta5, both), 0.5);
-  assert.equal(characterCredit('Grand Theft Auto III', gta5, {name: 'Franklin', works: ['Grand Theft Auto V']}), 0);
-  assert.equal(characterCredit('GTA 5', gta5, {name: 'Old save'}), 1, 'characters without works use the entry titles');
+  const movie = {id: 'a', title: 'Scooby-Doo on Zombie Island', aliases: [], seriesTitles: ['Scooby-Doo, Where Are You!']};
+  const show = {id: 'b', title: 'Scooby-Doo, Where Are You!', aliases: [], seriesTitles: ['Scooby-Doo on Zombie Island']};
+  const other = {id: 'c', title: 'Brave', aliases: []};
+  assert.ok(matches('Scooby-Doo, Where Are You!', answerTitles(movie)), 'the show counts for its movie');
+  assert.ok(matches('Scooby-Doo on Zombie Island', answerTitles(show)), 'and the movie for its show');
+  assert.ok(!matches('Brave', answerTitles(movie)));
+  assert.ok(sameSeries(movie, show) && sameSeries(show, movie) && !sameSeries(movie, other));
+  const both = {name: 'Shaggy', works: ['Scooby-Doo on Zombie Island', 'Scooby-Doo, Where Are You!']};
+  assert.equal(characterCredit('Scooby-Doo on Zombie Island', movie, both), 1);
+  assert.equal(characterCredit('Scooby-Doo, Where Are You!', movie, both), 0.5);
+  assert.equal(characterCredit('Brave', movie, both), 0);
+  assert.equal(characterCredit('Scooby-Doo on Zombie Island', movie, {name: 'Old save'}), 1, 'characters without works use the entry titles');
   assert.deepEqual([1, 0.5, 0, true, false].map(creditPoints), [500, 250, 0, 500, 0]);
   assert.equal(roundScore('character', {characters: [{character: true, anime: 0.5}, {character: false, anime: 1}]}), 2750);
 });
