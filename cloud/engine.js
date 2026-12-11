@@ -74,6 +74,10 @@ export const COSMETICS = [
     ['tl-title-math', 'Mathematical!', 900],
     ['tl-title-shorts', 'Eat My Shorts', 1500],
     ['tl-title-bear', 'Smarter Than the Average', 2200],
+    ['tl-title-cowabunga', 'Cowabunga!', 600],
+    ['tl-title-zoinks', 'Zoinks!', 1100],
+    ['tl-title-binge', 'Saturday Binger', 1800],
+    ['tl-title-folks', 'That’s All, Folks', 2600],
   ].map(item('title')),
   ...[
     ['name-sakura', 'Bubblegum pink', 300],
@@ -83,6 +87,8 @@ export const COSMETICS = [
     ['name-aurora', 'Rainbow shimmer', 6000],
     ['tl-name-slime', 'Slime green', 400],
     ['tl-name-frosting', 'Frosting pink', 800],
+    ['tl-name-cel', 'Cel orange', 600],
+    ['tl-name-toxic', 'Toxic glow', 1400],
   ].map(item('name')),
   ...[
     ['banner-dusk', 'Evening credits', 350],
@@ -93,6 +99,8 @@ export const COSMETICS = [
     ['tl-banner-sky', 'Opening sky', 1800],
     ['tl-banner-lagoon', 'Flower-sky lagoon', 2600],
     ['tl-banner-portal', 'Portal green', 3400],
+    ['tl-banner-cereal', 'Cereal morning', 2000],
+    ['tl-banner-studio', 'Animation desk', 2400],
   ].map(item('banner')),
   ...[
     ['effect-sparkle', 'Twinkle', 500],

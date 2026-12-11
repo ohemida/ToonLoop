@@ -51,6 +51,14 @@ ITEMS = (
     ('tl-effect-bubbles', 'Bubble blower', 1800, 'effect'),
     ('tl-effect-donuts', 'Donut drop', 2600, 'effect'),
     ('tl-effect-portal', 'Portal zap', 3800, 'effect'),
+    ('tl-title-cowabunga', 'Cowabunga!', 600, 'title'),
+    ('tl-title-zoinks', 'Zoinks!', 1100, 'title'),
+    ('tl-title-binge', 'Saturday Binger', 1800, 'title'),
+    ('tl-title-folks', 'That’s All, Folks', 2600, 'title'),
+    ('tl-name-cel', 'Cel orange', 600, 'name'),
+    ('tl-name-toxic', 'Toxic glow', 1400, 'name'),
+    ('tl-banner-cereal', 'Cereal morning', 2000, 'banner'),
+    ('tl-banner-studio', 'Animation desk', 2400, 'banner'),
 )
 COSMETICS = {item: {'id': item, 'name': name, 'price': price, 'type': kind} for item, name, price, kind in ITEMS}
 DEFAULT_SLOTS = {'title': 'title-rookie', 'name': None, 'banner': None, 'effect': None}

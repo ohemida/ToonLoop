@@ -100,6 +100,14 @@ export const COSMETIC_ITEMS = [
   {id: 'tl-effect-bubbles', type: 'effect', name: 'Bubble blower', price: 1800, description: 'Bubbles float across the screen.'},
   {id: 'tl-effect-donuts', type: 'effect', name: 'Donut drop', price: 2600, description: 'Pink donuts rain from the sky.'},
   {id: 'tl-effect-portal', type: 'effect', name: 'Portal zap', price: 3800, description: 'A green burst from another dimension.'},
+  {id: 'tl-title-cowabunga', type: 'title', name: 'Cowabunga!', price: 600, description: 'Said while landing a perfect round.'},
+  {id: 'tl-title-zoinks', type: 'title', name: 'Zoinks!', price: 1100, description: 'Unmasks every mystery cartoon.'},
+  {id: 'tl-title-binge', type: 'title', name: 'Saturday Binger', price: 1800, description: 'Up before the first cartoon starts.'},
+  {id: 'tl-title-folks', type: 'title', name: 'That’s All, Folks', price: 2600, description: 'The last word in every round.'},
+  {id: 'tl-name-cel', type: 'name', name: 'Cel orange', price: 600, description: 'Bright orange with a crisp ink line.'},
+  {id: 'tl-name-toxic', type: 'name', name: 'Toxic glow', price: 1400, description: 'Radioactive green that hums.'},
+  {id: 'tl-banner-cereal', type: 'banner', name: 'Cereal morning', price: 2000, description: 'A full bowl in front of the TV.'},
+  {id: 'tl-banner-studio', type: 'banner', name: 'Animation desk', price: 2400, description: 'A sketch on the light table.'},
 ];
 
 const byId = new Map(COSMETIC_ITEMS.map((item) => [item.id, item]));
