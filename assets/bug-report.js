@@ -1,9 +1,9 @@
-const CATEGORIES = [
+export const CATEGORIES = [
   'General',
   'Scenes',
   'Characters',
   'Posters',
-  'Logos',
+  'Theme songs',
   'Toondle',
   'Multiplayer',
   'Appearance',
@@ -86,5 +86,13 @@ export function createBugReport(ctx) {
     }
     return false;
   }
-  return {view, action, input, submit};
+  /** Opens the form already filled in, e.g. from "Wrong picture?" under an answered question. */
+  function report(fields) {
+    if (ctx.getView() !== 'bug-report') source = ctx.getView();
+    receipt = '';
+    error = '';
+    draft = {title: '', category: 'General', steps: '', expected: '', actual: '', includeDiagnostics: false, ...fields};
+    ctx.go('bug-report');
+  }
+  return {view, action, input, submit, report};
 }

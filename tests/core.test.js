@@ -131,11 +131,11 @@ test('Invalid IDs and score ranges are rejected', () => {
 });
 
 const realPack = JSON.parse(readFileSync(new URL('../data/pool.json', import.meta.url)));
-test('Cartoon pool validates and its Posters and Logos rounds use TMDB images', () => {
+test('Cartoon pool validates; Posters use TMDB images and Theme songs iTunes previews', () => {
   validatePack(realPack);
   for (const a of realPack.anime) {
     for (const src of a.opening?.images || []) assert.match(src, /^https:\/\/image\.tmdb\.org\/.+\.(jpg|png)$/);
-    if (a.ending) assert.match(a.ending.image, /^https:\/\/image\.tmdb\.org\/.+\.(png|svg|jpg)$/);
+    if (a.ending) assert.match(a.ending.audio, /^https:\/\/audio-ssl\.itunes\.apple\.com\//);
   }
 });
 test('Every randomized loop contains Easy, Medium, Hard with valid real-media questions', () => {

@@ -246,7 +246,7 @@ Deno.serve(async (request) => {
           'Scenes',
           'Characters',
           'Posters',
-          'Logos',
+          'Theme songs',
           'Toondle',
           'Multiplayer',
           'Appearance',

@@ -5,7 +5,7 @@
 const encoder = new TextEncoder(),
   decoder = new TextDecoder();
 // ToonLoop uses TMDB stills and Fandom character portraits (fetched with a Referer, see FANDOM below).
-const ALLOWED_SOURCES = /^https:\/\/(image\.tmdb\.org|static\.wikia\.nocookie\.net)\//;
+const ALLOWED_SOURCES = /^https:\/\/(image\.tmdb\.org|static\.wikia\.nocookie\.net|audio-ssl\.itunes\.apple\.com)\//;
 // Zoom crops are cut from a 1920×1080 copy of the still so even a 4× crop keeps some detail.
 const ZOOM_WIDTH = 1920,
   ZOOM_HEIGHT = 1080;

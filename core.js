@@ -28,12 +28,12 @@ export const CATEGORIES = [
   },
   {
     id: 'ending',
-    name: 'Logos',
+    name: 'Theme songs',
     verb: 'Guess the cartoon',
-    icon: '▣',
+    icon: '♪',
     max: 15000,
     rounds: 3,
-    description: 'A blurred title logo. Can you still read it?',
+    description: 'A few seconds of the theme song. Which cartoon is it?',
   },
   {
     id: 'anidle',
@@ -157,7 +157,8 @@ export function eligible(entry, category) {
   if (category === 'character') return Boolean(entry.characters?.length || (entry.characterImage && entry.character));
   // ToonLoop: Posters (opening) shows textless poster art, Logos (ending) a blurred title logo.
   if (category === 'opening') return Boolean(entry.opening?.images?.length);
-  if (category === 'ending') return Boolean(entry.ending?.image);
+  // Theme songs: a 30-second music preview.
+  if (category === 'ending') return Boolean(entry.ending?.audio);
   return (
     Number.isFinite(entry.year) &&
     Number.isFinite(entry.score) &&

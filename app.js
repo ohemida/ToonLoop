@@ -17,7 +17,7 @@ import {createCloudRuntime} from './assets/cloud-runtime.js';
 import {readRoute, routeHash} from './assets/navigation.js';
 import {privacyGate} from './assets/privacy-choice.js';
 import {createPolicies, POLICY_PAGES} from './assets/policies.js';
-import {createBugReport} from './assets/bug-report.js';
+import {createBugReport, CATEGORIES as BUG_CATEGORIES} from './assets/bug-report.js';
 import {createAppearance} from './assets/appearance.js';
 import {createStatistics, captureRound, recordActivity, snapshotRound} from './assets/statistics.js';
 import {createFriends} from './assets/friends-ui.js';
@@ -546,7 +546,7 @@ function shareActions() {
   return button('share', 'Share result', 'btn') + button('share-image', 'Download image', 'btn secondary small');
 }
 function scoreButton() {
-  if (isLoop() || isArchive()) return '';
+  if (isLoop() || isArchive() || testMode) return '';
   const finished = completedCount(session()) === sessionCategories(session()).length;
   if (remoteDaily()) return finished ? '<span class="reward-claimed">✓ Saved to the leaderboard</span>' : '';
   if (cloudMode)
@@ -655,6 +655,7 @@ async function loadLeaderboard() {
   }
 }
 async function publishScore() {
+  if (testMode) return; // admin test rounds never reach the leaderboard
   if (!currentUser) {
     authDialog();
     return;
@@ -799,6 +800,7 @@ const localInfinityStarted = () =>
     (game) => game.scores?.length || game.guesses?.length || game.hints?.length,
   );
 const remoteInfinity = () =>
+  !testMode &&
   !!currentUser &&
   accountChecked &&
   !social.active &&
@@ -945,6 +947,7 @@ function toast(message) {
 }
 let cloudSaveTimer;
 function persist() {
+  if (testMode) return;
   try {
     state.savedAt = Date.now();
     writeState(state);
@@ -1337,7 +1340,17 @@ function modeToolbar() {
                   ? ` · ${button('daily-test', testDaily ? 'Back to real Daily' : 'Test Daily (admin)', 'link-button')}${testDaily ? ' · ' + button('daily-test-new', 'New test', 'link-button') : ''}`
                   : ''
               }`;
-  return `<div class="toolbar"><div class="segmented" role="group" aria-label="Game mode">${modes.map(([id, label, on]) => button(id, label, on ? 'selected' : '', 'aria-pressed="' + on + '"')).join('')}</div><span class="round-label">${extra}<span>${info}</span></span></div>`;
+  // Admins: test Infinity and Category loops without saving anything.
+  const testChip =
+    currentUser?.isAdmin && ['infinity', 'loop'].includes(state.mode) && !social.active
+      ? button(
+          'admin-test-mode',
+          testMode ? '✓ Test mode · not saved' : 'Test mode (admin)',
+          'toolbar-chip' + (testMode ? ' selected test-mode-chip' : ''),
+          'aria-pressed="' + !!testMode + '" title="Play without saving: no statistics, streaks, achievements, cloud copy or leaderboard. Turning it off restores your real progress."',
+        )
+      : '';
+  return `<div class="toolbar"><div class="segmented" role="group" aria-label="Game mode">${modes.map(([id, label, on]) => button(id, label, on ? 'selected' : '', 'aria-pressed="' + on + '"')).join('')}</div><span class="round-label">${extra}${testChip}<span>${info}</span></span></div>`;
 }
 // Every December the new ToonLoop Wrapped is announced on the overview.
 function wrappedBanner() {
@@ -1643,9 +1656,9 @@ function characterView(g) {
       '',
     )}</div>${!submitted ? `<div class="answer-form">${submitControls('2,000 for the name · 500 for the cartoon')}</div>` : ''}</form>`;
 }
-// ToonLoop: the two former music categories are image rounds. Posters (opening) shows textless poster art and its
-// clue adds a second poster (or the blurred titled poster); Logos (ending) shows a blurred title logo and its clue sharpens it.
-// Ranked questions arrive already blurred by the server (`blurred`), so CSS only blurs local rounds.
+// ToonLoop: Posters (opening) shows textless poster art and its clue adds a second poster (or the blurred titled
+// poster); Theme songs (ending) plays a 30-second preview and its clue shows a blurred cover.
+// Ranked posters arrive already blurred by the server, so CSS only blurs local rounds.
 function musicView(g) {
   const a = anime(g.questions[g.index]),
     submitted = g.scores.length > g.index,
@@ -1661,12 +1674,13 @@ function musicView(g) {
       : `<p class="media-error">${t('game.track.none')}</p>`;
     clue = hasHint ? hintLabel('Poster clue', 'Used', 'used') : hintLabel('Poster clue', submitted ? 'Not used' : 'Costs 2,500');
   } else {
-    const src = a.ending?.image;
-    const blur = submitted || a.ending?.blurred ? 0 : COVER_BLUR[hasHint ? 1 : 0];
-    stage = src
-      ? `<div class="image-round cover-round logo-round"><img class="image-round-cover-main" ${fastSrc(src, 480, esc)} decoding="async" style="${blur ? `filter:blur(${blur}px)` : ''}" alt="Blurred title logo"></div>`
+    // Theme songs: a 30-second preview; the clue shows a blurred cover. Song and artist appear after answering.
+    const m = a.ending || {};
+    const cover = open ? a.cover : null;
+    stage = m.audio
+      ? `<div class="music-round"><audio controls preload="metadata" controlslist="nodownload" src="${esc(m.audio)}" aria-label="Mystery music"></audio>${submitted && m.song ? `<p class="music-credit">♫ ${esc(m.song)}${m.artist ? ` · ${esc(m.artist)}` : ''}</p>` : ''}${cover ? `<figure class="image-round-cover"><img ${fastSrc(cover, 300, esc)} style="${submitted || a.masked ? '' : 'filter:blur(7px)'}" alt="Blurred cover clue"><figcaption>Cover clue</figcaption></figure>` : ''}</div>`
       : `<p class="media-error">${t('game.track.none')}</p>`;
-    clue = hasHint ? hintLabel('Sharper logo', 'Used', 'used') : hintLabel('Sharper logo', submitted ? 'Not used' : 'Costs 2,500');
+    clue = hasHint ? hintLabel('Cover clue', 'Used', 'used') : hintLabel('Cover clue', submitted ? 'Not used' : 'Costs 2,500');
   }
   const hints = hardcore
     ? ''
@@ -1755,11 +1769,33 @@ function nextCategoryButton(cls = 'btn') {
     ? button('play:' + next.id, `Next: ${next.name} →`, cls)
     : button('home', state.mode === 'daily' ? 'See your daily result →' : 'See your round result →', cls);
 }
+// "Wrong picture?" under every answered question opens a bug report that names the question and its media.
+function reportQuestion() {
+  const s = session(),
+    g = s.games[selected];
+  if (!g) return;
+  const index = Math.min(g.index, g.questions.length - 1),
+    q = g.questions[index],
+    entries = (Array.isArray(q) ? q : [q]).map((id) => anime(id)).filter(Boolean),
+    names = selected === 'character' ? entries.map((a, i) => questionCharacter(g, i, index).character || '?') : entries.map(libraryTitle),
+    shown = [...app.querySelectorAll('.game-panel img')].map((img) => img.currentSrc || img.src).filter((src) => src && !src.startsWith('data:')),
+    category = selected === ZOOM.id ? CATEGORIES[0].name : cat(selected)?.name || 'General';
+  bugReport.report({
+    title: `Wrong picture: ${names.join(', ')}`.slice(0, 120),
+    category: BUG_CATEGORIES.includes(category) ? category : 'General',
+    steps: [`Mode: ${state.mode}, category: ${category}, question ${index + 1}.`, `Entries: ${entries.map((a) => a.id).join(', ')}`, ...(selected === 'character' ? [`Characters: ${(g.characterRefs?.[index] || []).join(', ')}`] : []), `Pictures: ${shown.slice(0, 6).join(' ')}`].join('\n').slice(0, 3000),
+    expected: 'A picture that belongs to this answer.',
+    actual: '',
+  });
+}
+// Film or series: shown next to answers, because a show and its movie are different answers.
+const kindBadge = (a) =>
+  /^(tv|mv)-/.test(a?.id || '') ? ` <span class="kind-badge">${a.id.startsWith('tv-') ? 'Series' : 'Film'}</span>` : '';
 function resultView(g) {
   const score = g.scores[g.index],
     a = selected === 'character' ? null : anime(g.questions[g.index]),
     answer = g.answers[g.index];
-  return `<div class="result ${score === 0 ? 'wrong' : ''}" role="status"><strong>${t(score === 0 ? 'game.question.done' : 'game.good')}</strong><div class="result-score">${fmt(score)} points</div>${a ? `<p>The answer: <strong>${titleMarkup(a)}</strong></p>` : ''}${answer?.value ? `<p class="subtle">Your answer: ${esc(answer.value)}</p>` : ''}${questionDailyStats(selected, g.index, g.guesses.length)}${g.done ? `<p style="margin-top:8px">Category complete: ${fmt(g.scores.reduce((a, b) => a + b, 0))} / ${fmt(cat(selected).max)} points.</p><div class="result-actions">${button('show-overview', 'Overview')}${isLoop() ? button('loop-next', '⟳ Next loop round', 'btn ghost') : nextCategoryButton('btn ghost')}</div>` : button('continue', 'Next question')}</div>`;
+  return `<div class="result ${score === 0 ? 'wrong' : ''}" role="status"><strong>${t(score === 0 ? 'game.question.done' : 'game.good')}</strong><div class="result-score">${fmt(score)} points</div>${a ? `<p>The answer: <strong>${titleMarkup(a)}</strong>${kindBadge(a)}</p>` : ''}${answer?.value ? `<p class="subtle">Your answer: ${esc(answer.value)}</p>` : ''}${questionDailyStats(selected, g.index, g.guesses.length)}${g.done ? `<p style="margin-top:8px">Category complete: ${fmt(g.scores.reduce((a, b) => a + b, 0))} / ${fmt(cat(selected).max)} points.</p><div class="result-actions">${button('show-overview', 'Overview')}${isLoop() ? button('loop-next', '⟳ Next loop round', 'btn ghost') : nextCategoryButton('btn ghost')}</div>` : button('continue', 'Next question')}${button('report-question', '⚑ Wrong picture?', 'link-button report-question')}</div>`;
 }
 function statsView() {
   return statistics.view();
@@ -1812,7 +1848,7 @@ function libraryCard(a) {
 }
 function libraryDetailView(a) {
   if (!a) return '';
-  return `<div class="pool-detail-backdrop" data-action="library-close"></div><section class="pool-detail" role="dialog" aria-modal="true" aria-labelledby="pool-detail-title"><div class="pool-detail-hero">${a.cover ? `<img class="pool-detail-blur" ${fastSrc(a.cover, 300, esc)} alt="">` : ''}<div class="pool-detail-cover">${a.cover ? `<img ${fastSrc(a.cover, 300, esc)} alt="Cover">` : '<span class="cover-placeholder">▧</span>'}</div><div class="pool-detail-head"><span class="mode-label">${esc([a.year, a.source].filter(Boolean).join(' · '))}</span><h2 id="pool-detail-title">${titleMarkup(a)}</h2><p class="subtle">${esc(a.studio || 'Unknown studio')}${a.score ? ` · ★ ${Number(a.score).toFixed(2)}` : ''}</p><div class="pool-genres">${(a.genres || []).map((g) => `<span>${esc(g)}</span>`).join('')}</div></div>${button('library-close', '✕', 'pool-detail-close', 'aria-label="Close details"')}</div><div class="pool-detail-body">${a.hasSynopsis || a.synopsis ? `<p class="synopsis-clue library-synopsis" data-synopsis-id="${esc(a.id)}">${esc(synopsisText(a))}</p>` : ''}${a.screenshots?.length ? `<h3>Scenes</h3><div class="pool-scenes">${a.screenshots.map((src) => `<img loading="lazy" decoding="async" ${fastSrc(src, 480, esc)} alt="Scene from ${esc(libraryTitle(a))}">`).join('')}</div>` : ''}${
+  return `<div class="pool-detail-backdrop" data-action="library-close"></div><section class="pool-detail" role="dialog" aria-modal="true" aria-labelledby="pool-detail-title"><div class="pool-detail-hero">${a.cover ? `<img class="pool-detail-blur" ${fastSrc(a.cover, 300, esc)} alt="">` : ''}<div class="pool-detail-cover">${a.cover ? `<img ${fastSrc(a.cover, 300, esc)} alt="Cover">` : '<span class="cover-placeholder">▧</span>'}</div><div class="pool-detail-head"><span class="mode-label">${esc([a.year, a.source].filter(Boolean).join(' · '))}</span><h2 id="pool-detail-title">${titleMarkup(a)}</h2><p class="subtle">${esc(a.studio || 'Unknown studio')}${a.score ? ` · ★ ${Number(a.score).toFixed(2)}` : ''}</p><div class="pool-genres">${(a.genres || []).map((g) => `<span>${esc(g)}</span>`).join('')}</div></div>${button('library-close', '✕', 'pool-detail-close', 'aria-label="Close details"')}</div><div class="pool-detail-body">${a.hasSynopsis || a.synopsis ? `<p class="synopsis-clue library-synopsis" data-synopsis-id="${esc(a.id)}">${esc(synopsisText(a))}</p>` : ''}${a.screenshots?.length ? `<h3>Scenes</h3><div class="pool-scenes">${a.screenshots.map((src) => `<img loading="lazy" decoding="async" ${fastSrc(src, 480, esc)} alt="Scene from ${esc(libraryTitle(a))}">`).join('')}</div>` : ''}${a.ending?.song ? `<p class="pool-music-credit">♪ ${esc(a.ending.song)}${a.ending.artist ? ` · ${esc(a.ending.artist)}` : ''}</p>` : ''}${
     a.characters?.length
       ? `<h3>Characters</h3><div class="pool-characters">${a.characters
           .slice(0, 12)
@@ -1835,7 +1871,7 @@ function libraryView() {
   const pageButtons = [...new Set([1, libraryPage - 1, libraryPage, libraryPage + 1, pages])]
     .filter((n) => n >= 1 && n <= pages)
     .sort((a, b) => a - b);
-  return `<section class="pool-heading"><div><span class="mode-label">Media pool</span><h1>${t('library.title')}</h1><p>Browse the scenes, characters, posters and logos behind your rounds. Heads-up: this page shows answers.</p></div><div class="pool-totals"><div><strong>${fmt(pack.anime.length)}</strong><span>cartoons</span></div><div><strong>${fmt(sum(counts.screenshot))}</strong><span>scene sets</span></div><div><strong>${fmt(sum(counts.character))}</strong><span>characters</span></div><div><strong>${fmt(sum(counts.opening) + sum(counts.ending))}</strong><span>posters &amp; logos</span></div></div></section><div class="pool-toolbar"><div class="pool-search-field"><span aria-hidden="true">⌕</span><input id="library-search" type="search" value="${esc(libraryQuery)}" placeholder="Search a title, alias or character" autocomplete="off" aria-label="Search games or characters"></div><label class="pool-select"><span>${t('pool.genre')}</span><select id="library-genre"><option value="all">${t('pool.genre.all')}</option>${libraryGenres()
+  return `<section class="pool-heading"><div><span class="mode-label">Media pool</span><h1>${t('library.title')}</h1><p>Browse the scenes, characters, posters and theme songs behind your rounds. Heads-up: this page shows answers.</p></div><div class="pool-totals"><div><strong>${fmt(pack.anime.length)}</strong><span>cartoons</span></div><div><strong>${fmt(sum(counts.screenshot))}</strong><span>scene sets</span></div><div><strong>${fmt(sum(counts.character))}</strong><span>characters</span></div><div><strong>${fmt(sum(counts.opening) + sum(counts.ending))}</strong><span>posters &amp; theme songs</span></div></div></section><div class="pool-toolbar"><div class="pool-search-field"><span aria-hidden="true">⌕</span><input id="library-search" type="search" value="${esc(libraryQuery)}" placeholder="Search a title, alias or character" autocomplete="off" aria-label="Search games or characters"></div><label class="pool-select"><span>${t('pool.genre')}</span><select id="library-genre"><option value="all">${t('pool.genre.all')}</option>${libraryGenres()
     .map((g) => `<option value="${esc(g)}" ${libraryGenre === g ? 'selected' : ''}>${esc(g)}</option>`)
     .join(
       '',
@@ -2030,6 +2066,8 @@ function warmMedia() {
     /* preloading is best effort */
   }
 }
+// Admin test mode: a throwaway copy of the progress; see persist() and the 'admin-test-mode' action.
+let testMode = null;
 let lastRouteURL = '',
   helpRoute = false;
 function go(newView, {historyMode = 'push'} = {}) {
@@ -2082,7 +2120,7 @@ const CATEGORY_RULES = {
   "screenshot": "Three questions worth 10,000 points each. Every clue shows another scene and costs 2,500 points. Each question has three real scenes, chosen at random.",
   "character": "Three questions with four characters each. Earn 2,000 points for each name and 500 for their cartoon, or 250 for another cartoon the character also appears in (marked ½). Partial answers count.",
   "opening": "Three questions worth 5,000 points each. You see poster art without the title. Its clue (2,500 points) adds a second poster, or a blurred cover when there is none.",
-  "ending": "Three questions worth 5,000 points each. You see a blurred title logo. Its clue (2,500 points) makes it sharper.",
+  "ending": "Three questions worth 5,000 points each. You hear a 30-second piece of the theme song. Its clue (2,500 points) shows a blurred cover.",
   "anidle": "Earn 10,000 points on guesses 1–3, then lose 500 per guess, including skips. You have 22 guesses, with 500 points available on the last. Cover clue at guess 13, synopsis at 18, most popular character at 22. Green means a match and amber a related tag. Arrows show whether the target year or rating is higher or lower; missing values appear as —. The summary combines everything your guesses revealed.",
   "zoom": "Three zoomed-in scenes worth 10,000 points each. Each clue zooms out and costs 2,500 points; the third shows the whole scene."
 };
@@ -2189,6 +2227,26 @@ async function handleAction(action) {
     return;
   }
   if (bugReport.action(action)) return;
+  if (action === 'admin-test-mode') {
+    if (!currentUser?.isAdmin) return;
+    if (testMode) {
+      // Back to the real progress exactly as it was before testing.
+      state = testMode.backup;
+      testMode = null;
+      toast('Test mode off. Your real progress is back; nothing from the test was saved.');
+    } else {
+      persist();
+      testMode = {backup: structuredClone(state)};
+      toast('Test mode on: play freely. Nothing is saved or counted until you turn it off.');
+    }
+    selected = null;
+    go('home');
+    return;
+  }
+  if (action === 'report-question') {
+    reportQuestion();
+    return;
+  }
   if (action === 'theme-picker') {
     await appearance.action('appearance:tab:themes');
     await appearance.action('appearance');
@@ -3488,7 +3546,7 @@ const onlineQuestion = {
     const score = game.scores[0] || 0,
       a = category === 'character' ? null : anime(game.questions[0]),
       answer = game.answers?.[0];
-    return `<div class="result ${score === 0 ? 'wrong' : ''}" role="status"><strong>${t(score === 0 ? 'game.question.done' : 'game.good')}</strong><div class="result-score">${fmt(score)} points</div>${a ? `<p>The answer: <strong>${titleMarkup(a)}</strong></p>` : ''}${answer?.value ? `<p class="subtle">Your answer: ${esc(answer.value)}</p>` : ''}<div class="result-actions">${actions}</div></div>`;
+    return `<div class="result ${score === 0 ? 'wrong' : ''}" role="status"><strong>${t(score === 0 ? 'game.question.done' : 'game.good')}</strong><div class="result-score">${fmt(score)} points</div>${a ? `<p>The answer: <strong>${titleMarkup(a)}</strong>${kindBadge(a)}</p>` : ''}${answer?.value ? `<p class="subtle">Your answer: ${esc(answer.value)}</p>` : ''}<div class="result-actions">${actions}</div></div>`;
   },
   leaderboard: async (mode = 'duel', duelTime = null) => {
     board.mode = mode;

@@ -2,7 +2,7 @@
 import json,secrets,time
 from community import APIError
 from retention import REPORT_DAYS,DAY
-CATEGORIES=('General','Scenes','Characters','Posters','Logos','Toondle','Multiplayer','Appearance')
+CATEGORIES=('General','Scenes','Characters','Posters','Theme songs','Toondle','Multiplayer','Appearance')
 class BugReports:
     def __init__(self,community):
         self.community=community

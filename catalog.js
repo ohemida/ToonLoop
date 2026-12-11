@@ -34,7 +34,8 @@ export function catalogIndex(source) {
               {
                 title: a.englishTitle || a.alternativeTitle || a.title,
                 aliases: animeTitles(a),
-                subtitle: '',
+                // ToonLoop: series and films share titles (a show and its movie), so suggestions say which is which.
+                subtitle: [String(a.id).startsWith('tv-') ? 'Series' : String(a.id).startsWith('mv-') ? 'Film' : '', a.year].filter(Boolean).join(' · '),
                 cover: a.cover || null,
               },
             ],

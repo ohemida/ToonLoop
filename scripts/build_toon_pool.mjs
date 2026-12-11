@@ -12,7 +12,6 @@ import {mkdir, readFile, writeFile, rm} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {maskTitle} from '../core.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cacheDir = path.join(root, '.runtime/pool-build');
@@ -275,7 +274,7 @@ const anime = entries.map(({d, title, scenes}, i) => {
     difficulty: {screenshot: level, anidle: level},
     synopsis: clean(d.overview),
     characters: cast,
-    popularCharacter: cast[0]?.name || maskTitle(title),
+    popularCharacter: cast[0]?.name, // scripts/fill_popular.mjs names the lead role, never the masked title
     clueSource: `https://www.themoviedb.org/${d.kind}/${d.id}`,
   };
   const members = seriesOf.get(find(keyOf(d))) || [];

@@ -85,12 +85,12 @@ export function maskGame(game, category, context) {
         }
       }
     } else if (category === 'ending') {
-      // Logos: the title logo arrives already blurred by the server; the clue only lowers the blur.
-      if (near && entry.ending?.image)
-        out.ending = {
-          image: image(entry.ending.image, salt, {w: 480, blur: active && game.hints.length ? COVER_BLUR[1] : COVER_BLUR[0]}),
-          blurred: true,
-        };
+      // Theme songs: the 30-second preview streams through this function, so its address names no cartoon and cannot be
+      // looked up in the browser pool; the clue adds a blurred cover.
+      if (near && entry.ending?.audio) {
+        out.ending = {audio: image(entry.ending.audio, salt, {raw: true})};
+        if (active && game.hints.length) out.cover = image(entry.cover, salt, {w: 300, blur: 7});
+      }
     } else if (category === 'anidle') {
       const attempt = game.attempt || 1;
       out.feedback = Object.fromEntries(
