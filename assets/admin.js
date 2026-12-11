@@ -523,6 +523,7 @@ const NAMES = {
   opening: '♫ Openings',
   ending: '♪ Endings',
   anidle: '◈ Toondle',
+  zoom: '⌕ Zoom',
 };
 const thumb = (src) => {
   if (!src || !/^https:\/\//.test(src)) return null;
