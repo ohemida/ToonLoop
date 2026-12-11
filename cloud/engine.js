@@ -14,6 +14,8 @@ import {
   answerTitles,
   characterTitles,
   characterCredit,
+  titleCredit,
+  guessCredit,
   creditPoints,
 } from '../core.js';
 export class GameError extends Error {
@@ -188,8 +190,8 @@ export function recalculate(run, pack) {
               lastEntry = last && catalog.get(last.id),
               // Another season of the same show also counts (see sameSeries).
               correct =
-                titleMatches(answer.value, a) ||
-                (!!lastEntry && sameSeries(lastEntry, a) && titleMatches(answer.value, lastEntry));
+                titleCredit(answer.value, a) ||
+                (!!lastEntry && sameSeries(lastEntry, a) && titleMatches(answer.value, lastEntry) ? guessCredit(lastEntry, a) : 0);
             check(
               !correct || (!!lastEntry && sameSeries(lastEntry, a) && last.attempt === answer.attempt),
               'Invalid correct guess history.',
@@ -201,7 +203,7 @@ export function recalculate(run, pack) {
               allowed.some((h) => JSON.stringify(h) === JSON.stringify(answer.hints)),
               'Invalid hint history.',
             );
-            sum += roundScore(category, {correct: titleMatches(answer.value, a), hints: answer.hints.length});
+            sum += roundScore(category, {correct: titleCredit(answer.value, a), hints: answer.hints.length});
           }
         }
       }
@@ -332,7 +334,7 @@ export function answerRoom(g, category, index, data, pack, giveup) {
     const guess = pack.anime.find((a) => matches(value, [a.title])) || pack.anime.find((a) => titleMatches(value, a));
     check(guess, 'Choose a cartoon from the suggestions.');
     const target = catalog.get(g.questions[index]),
-      correct = category === 'anidle' ? sameSeries(guess, target) : titleMatches(value, target);
+      correct = category === 'anidle' ? guessCredit(guess, target) : titleCredit(value, target);
     Object.assign(answer, {value: guess.title, correct});
     if (category === 'anidle') {
       check(!g.guesses.some((x) => sameSeries(catalog.get(x.id), guess)), 'This cartoon has already been guessed.');

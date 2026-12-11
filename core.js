@@ -293,12 +293,25 @@ export function createSession(mode, number, seed, items, packKey = 'starter', pr
   }
   return {version: 2, mode, number, seed, packKey, games, createdAt: new Date().toISOString()};
 }
+/** 1 for the exact cartoon, 0.5 for another title of its franchise (half points), 0 otherwise. */
+export function titleCredit(value, entry) {
+  if (matches(value, animeTitles(entry))) return 1;
+  return matches(value, entry?.seriesTitles || []) ? 0.5 : 0;
+}
+/** Toondle: guessing the cartoon itself earns 1, another title of its franchise 0.5. */
+export function guessCredit(guess, target) {
+  if (!guess || !target) return 0;
+  if ((guess.canonicalId || guess.id) === (target.canonicalId || target.id)) return 1;
+  return sameSeries(guess, target) ? 0.5 : 0;
+}
 export function roundScore(category, {correct = false, hints = 0, characters = [], attempt = 1} = {}) {
   if (category === 'character')
     return characters.reduce((s, c) => s + (c.character ? 2000 : 0) + creditPoints(c.anime), 0);
   if (!correct) return 0;
-  if (category === 'anidle') return Math.max(0, 10000 - Math.max(0, attempt - 3) * 500);
-  return Math.max(0, (['screenshot', 'zoom'].includes(category) ? 10000 : 5000) - hints * 2500);
+  // A franchise title instead of the exact cartoon (correct === 0.5) earns half of what the answer is worth.
+  const share = correct === 0.5 ? 0.5 : 1;
+  if (category === 'anidle') return Math.round(share * Math.max(0, 10000 - Math.max(0, attempt - 3) * 500));
+  return Math.round(share * Math.max(0, (['screenshot', 'zoom'].includes(category) ? 10000 : 5000) - hints * 2500));
 }
 export function totalScore(session) {
   return Object.values(session.games).reduce((s, g) => s + g.scores.reduce((a, b) => a + b, 0), 0);

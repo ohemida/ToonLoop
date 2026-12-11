@@ -54,6 +54,8 @@ import {
   summarizeToondle,
   ARCHIVE_START,
   sameSeries,
+  titleCredit,
+  guessCredit,
   characterCredit,
   creditPoints,
   videoBounds,
@@ -1792,7 +1794,7 @@ function resultView(g) {
   const score = g.scores[g.index],
     a = selected === 'character' ? null : anime(g.questions[g.index]),
     answer = g.answers[g.index];
-  return `<div class="result ${score === 0 ? 'wrong' : ''}" role="status"><strong>${t(score === 0 ? 'game.question.done' : 'game.good')}</strong><div class="result-score">${fmt(score)} points</div>${a ? `<p>The answer: <strong>${titleMarkup(a)}</strong></p>` : ''}${answer?.value ? `<p class="subtle">Your answer: ${esc(answer.value)}</p>` : ''}${questionDailyStats(selected, g.index, g.guesses.length)}${g.done ? `<p style="margin-top:8px">Category complete: ${fmt(g.scores.reduce((a, b) => a + b, 0))} / ${fmt(cat(selected).max)} points.</p><div class="result-actions">${button('show-overview', 'Overview')}${isLoop() ? button('loop-next', '⟳ Next loop round', 'btn ghost') : nextCategoryButton('btn ghost')}</div>` : button('continue', 'Next question')}${button('report-question', '⚑ Wrong picture?', 'link-button report-question')}</div>`;
+  return `<div class="result ${score === 0 ? 'wrong' : ''}" role="status"><strong>${t(score === 0 ? 'game.question.done' : 'game.good')}</strong><div class="result-score">${fmt(score)} points</div>${a ? `<p>The answer: <strong>${titleMarkup(a)}</strong></p>` : ''}${answer?.value ? `<p class="subtle">Your answer: ${esc(answer.value)}</p>` : ''}${answer?.correct === 0.5 ? '<p class="subtle">Same franchise, but not this exact cartoon: half points.</p>' : ''}${questionDailyStats(selected, g.index, g.guesses.length)}${g.done ? `<p style="margin-top:8px">Category complete: ${fmt(g.scores.reduce((a, b) => a + b, 0))} / ${fmt(cat(selected).max)} points.</p><div class="result-actions">${button('show-overview', 'Overview')}${isLoop() ? button('loop-next', '⟳ Next loop round', 'btn ghost') : nextCategoryButton('btn ghost')}</div>` : button('continue', 'Next question')}${button('report-question', '⚑ Wrong picture?', 'link-button report-question')}</div>`;
 }
 function statsView() {
   return statistics.view();
@@ -2137,7 +2139,7 @@ function help(category = null) {
   const shown = category ? all.filter((c) => c.id === category) : all;
   const rule = (c) => `<li><strong>${catIcon(c.id)} ${esc(localize(c.name))}:</strong> ${CATEGORY_RULES[c.id]}</li>`;
   const level = category === 'anidle' ? '' : '<p>Every category except Toondle has one <strong>Easy</strong>, one <strong>Medium</strong> and one <strong>Hard</strong> question, depending on how well known the cartoon is.</p>';
-  const exact = '<p>Only the exact cartoon counts: a sequel or a spin-off is a different answer.</p>';
+  const exact = '<p>The exact cartoon earns full points. Another title of its franchise (a sequel, the show of a movie, a spin-off) earns half.</p>';
   dialog.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${category ? esc(localize(shown[0].name)) : t('help.title')}</h2>${button('close-dialog', '×', '', 'aria-label="Close dialog"')}</div><div class="help-copy">${
     category
       ? `<ul>${shown.map(rule).join('')}</ul>${exact}${level}<p>${helpModeText()}</p>`
@@ -2765,7 +2767,7 @@ async function submit(form) {
       return;
     }
     const target = anime(g.questions[g.index]);
-    const correct = matches(value, answerTitles(target));
+    const correct = titleCredit(value, target);
     finish(roundScore(selected, {correct, hints: g.hints.length}), {value: guess.title, correct});
     return;
   }
@@ -2814,8 +2816,9 @@ async function submit(form) {
     }
     recordActivity(state, s);
     g.guesses.push({id: guess.id, attempt: g.attempt});
-    if (sameSeries(guess, anime(g.questions[0]))) {
-      finish(roundScore('anidle', {correct: true, attempt: g.attempt}), {value: guess.title, correct: true});
+    const credit = guessCredit(guess, anime(g.questions[0]));
+    if (credit) {
+      finish(roundScore('anidle', {correct: credit, attempt: g.attempt}), {value: guess.title, correct: credit});
       return;
     }
     if (g.attempt >= 22) {
@@ -3570,7 +3573,7 @@ const onlineQuestion = {
     const score = game.scores[0] || 0,
       a = category === 'character' ? null : anime(game.questions[0]),
       answer = game.answers?.[0];
-    return `<div class="result ${score === 0 ? 'wrong' : ''}" role="status"><strong>${t(score === 0 ? 'game.question.done' : 'game.good')}</strong><div class="result-score">${fmt(score)} points</div>${a ? `<p>The answer: <strong>${titleMarkup(a)}</strong></p>` : ''}${answer?.value ? `<p class="subtle">Your answer: ${esc(answer.value)}</p>` : ''}<div class="result-actions">${actions}</div></div>`;
+    return `<div class="result ${score === 0 ? 'wrong' : ''}" role="status"><strong>${t(score === 0 ? 'game.question.done' : 'game.good')}</strong><div class="result-score">${fmt(score)} points</div>${a ? `<p>The answer: <strong>${titleMarkup(a)}</strong></p>` : ''}${answer?.value ? `<p class="subtle">Your answer: ${esc(answer.value)}</p>` : ''}${answer?.correct === 0.5 ? '<p class="subtle">Same franchise, but not this exact cartoon: half points.</p>' : ''}<div class="result-actions">${actions}</div></div>`;
   },
   leaderboard: async (mode = 'duel', duelTime = null) => {
     board.mode = mode;

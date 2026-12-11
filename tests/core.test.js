@@ -258,7 +258,7 @@ test('Invalid opening windows are rejected on import', () => {
   assert.throws(() => validatePack(p), /video window/);
 });
 
-test('any title of a franchise is correct; a character earns full points for its own title and half for another it appears in', async () => {
+test('a franchise title earns half points, the exact cartoon full points; a character earns full points for its own title and half for another it appears in', async () => {
   const {answerTitles, characterCredit, creditPoints, sameSeries, matches, roundScore} = await import('../core.js');
   const movie = {id: 'a', title: 'Scooby-Doo on Zombie Island', aliases: [], seriesTitles: ['Scooby-Doo, Where Are You!']};
   const show = {id: 'b', title: 'Scooby-Doo, Where Are You!', aliases: [], seriesTitles: ['Scooby-Doo on Zombie Island']};
@@ -267,6 +267,13 @@ test('any title of a franchise is correct; a character earns full points for its
   assert.ok(matches('Scooby-Doo on Zombie Island', answerTitles(show)), 'and the movie for its show');
   assert.ok(!matches('Brave', answerTitles(movie)));
   assert.ok(sameSeries(movie, show) && sameSeries(show, movie) && !sameSeries(movie, other));
+  const {titleCredit, guessCredit} = await import('../core.js');
+  assert.equal(titleCredit('Scooby-Doo on Zombie Island', movie), 1);
+  assert.equal(titleCredit('Scooby-Doo, Where Are You!', movie), 0.5, 'a franchise title earns half');
+  assert.equal(titleCredit('Brave', movie), 0);
+  assert.equal(guessCredit(show, movie), 0.5);
+  assert.equal(roundScore('ending', {correct: 0.5, hints: 1}), 1250);
+  assert.equal(roundScore('anidle', {correct: 0.5, attempt: 1}), 5000);
   const both = {name: 'Shaggy', works: ['Scooby-Doo on Zombie Island', 'Scooby-Doo, Where Are You!']};
   assert.equal(characterCredit('Scooby-Doo on Zombie Island', movie, both), 1);
   assert.equal(characterCredit('Scooby-Doo, Where Are You!', movie, both), 0.5);

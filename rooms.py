@@ -214,11 +214,11 @@ class Rooms:
             if not isinstance(value,str) or not value.strip() or len(value)>300:raise APIError('Enter a cartoon title.')
             guess=next((a for a in service.catalog.values() if service.match(value,[a['title']])),None) or next((a for a in service.catalog.values() if service.title_match(value,a)),None)
             if not guess:raise APIError('Choose a cartoon from the suggestions.')
-            target=service.anime[game['questions'][index]];correct=service.same_series(guess,target) if category=='anidle' else service.title_match(value,target);answer.update(value=guess['title'],correct=correct)
+            target=service.anime[game['questions'][index]];correct=service.guess_credit(guess,target) if category=='anidle' else service.title_credit(value,target);answer.update(value=guess['title'],correct=correct)
             if category=='anidle':
                 if any(service.same_series(service.anime.get(g['id']), guess) for g in game['guesses']):raise APIError('This cartoon has already been guessed.')
                 game['guesses'].append({'id':guess['id'],'attempt':game['attempt']})
                 if not correct and game['attempt']<22:game['attempt']+=1;return
-                score=max(0,10000-max(0,game['attempt']-3)*500) if correct else 0
-            else:score=max(0,(10000 if category in {'screenshot', 'zoom'} else 5000)-2500*len(game['hints'])) if correct else 0
+                score=round(max(0,10000-max(0,game['attempt']-3)*500)*correct)
+            else:score=round(max(0,(10000 if category in {'screenshot', 'zoom'} else 5000)-2500*len(game['hints']))*correct)
         game['scores'].append(score);game['answers'].append(answer);game['done']=len(game['scores'])==len(game['questions'])

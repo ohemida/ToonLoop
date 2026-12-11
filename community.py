@@ -262,9 +262,19 @@ class Community:
     def title_match(self,value,anime):
         names = [anime.get(key) for key in ('title','englishTitle','alternativeTitle','japaneseTitle','romajiTitle')]
         return self.match(value,[name for name in names if name] + anime.get('aliases',[]) + anime.get('seriesTitles',[]))
+    def title_credit(self,value,anime):
+        # 1 for the exact cartoon, 0.5 for another title of its franchise (core.js titleCredit).
+        names = [anime.get(key) for key in ('title','englishTitle','alternativeTitle','japaneseTitle','romajiTitle')]
+        if self.match(value,[name for name in names if name] + anime.get('aliases',[])):return 1
+        return 0.5 if self.match(value,anime.get('seriesTitles',[])) else 0
+    @staticmethod
+    def guess_credit(guess,target):
+        if not (guess and target):return 0
+        if guess.get('canonicalId', guess['id']) == target.get('canonicalId', target['id']):return 1
+        return 0.5 if Community.same_series(guess,target) else 0
     def character_title_match(self,value,anime,character):
         # 1 for the character's own entry, 0.5 for another title it appears in (core.js characterCredit).
-        if self.title_match(value,anime):return 1
+        if self.title_credit(value,anime)==1:return 1
         return 0.5 if character.get('works') and self.match(value,character['works']) else 0
     @staticmethod
     def same_series(a,b):
@@ -316,11 +326,12 @@ class Community:
                             last=self.anime.get(guesses[-1].get('id')) if guesses else None
                             correct=self.title_match(answer.get('value'),anime) or bool(last and self.same_series(last,anime) and self.title_match(answer.get('value'),last))
                             if correct and (not last or not self.same_series(last,anime) or guesses[-1]['attempt']!=attempt):raise ValueError()
-                            total+=max(0,10000-max(0,attempt-3)*500) if correct else 0
+                            credit=self.title_credit(answer.get('value'),anime) or (self.guess_credit(last,anime) if correct else 0)
+                            total+=round(max(0,10000-max(0,attempt-3)*500)*credit)
                         else:
                             hints=answer['hints']
                             if not isinstance(hints,list) or any(type(n)!=int for n in hints) or hints not in ([[],[1],[1,2],[1,2,3]] if scene else [[],[1]]):raise ValueError()
-                            total+=max(0,(10000 if scene else 5000)-2500*len(hints)) if self.title_match(answer.get('value'),anime) else 0
+                            total+=round(max(0,(10000 if scene else 5000)-2500*len(hints))*self.title_credit(answer.get('value'),anime))
                 breakdown[category]=total
         except (KeyError,TypeError,ValueError,StopIteration,IndexError):raise APIError('This round is incomplete or uses an older save format. Complete a new round before submitting.')
         score=sum(breakdown.values())
