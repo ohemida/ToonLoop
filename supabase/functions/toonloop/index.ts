@@ -251,6 +251,9 @@ Deno.serve(async (request) => {
           'Toondle',
           'Multiplayer',
           'Appearance',
+          'Scenes',
+          'Posters',
+          'Logos',
         ].includes(p.category)
       )
         throw new GameError('Choose a report category.');
