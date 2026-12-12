@@ -30,7 +30,7 @@ test('Daily results aggregate only scores and guesses, with a five-player minimu
 
 test('current-day Daily stats require completion, archive stats are public and cached', async () => {
   const day = new Date().toISOString().slice(0, 10);
-  const earlier = '2026-12-01';
+  const earlier = '2026-12-10';
   const rows = new Map([['daily:done', {day, scored: true}]]);
   let queries = 0;
   const repo = {

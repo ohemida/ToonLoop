@@ -12,7 +12,7 @@ genres and keywords. ToonLoop covers Western animated series and films and is bu
 - **Infinity:** endless rounds in six categories, including Zoom, worth up to 130,000 points. The hosted Infinity leaderboard restarted on 5 December 2026 with server-scored rounds. Correct answers extend your streak across rounds. A wrong answer or skip resets it. For Characters, naming all four earns one streak point. Account records use the default pool and are saved on the server. Guest records stay on the device.
 - **Category loop:** endless rounds of a single category.
 - **Daily quiz:** the same questions for signed-in players for every signed-in player, one attempt per account, on the leaderboard. From 5 December 2026 it includes Zoom as a sixth category (up to 130,000 points). The server only sends what has been unlocked, so answers and full images can't be read from the page. Resets at midnight UTC. The account streak counts consecutive Daily completions.
-- **Archive:** replay earlier daily quizzes (from 1 December 2026) with the questions everyone got that day.
+- **Archive:** replay earlier daily quizzes (from 10 December 2026) with the questions everyone got that day.
   Practice only: no leaderboard, shards or streak.
 - **Ranked Duels:** challenge an accepted friend or join quick match. Both players get five identical questions with 30 seconds each. Scores and Elo ratings are calculated on the server.
 - **Themed packs and Hardcore:** play five questions from a curated pack, or try five hard questions with 15 seconds each, no clues and audio-only music. Ranked challenges have their own leaderboards. Earn the Hardcore finisher badge with 30,000 points.
