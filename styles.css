@@ -10401,6 +10401,15 @@ tr.has-banner,
     var(--banner-image) right center / 55% auto no-repeat,
     #141118 !important;
 }
+/* Tall cards (profile preview, friend profile): the scene is a header band at the top that fades into the card,
+   instead of a dim, heavily cropped middle slice of it. */
+.profile-showcase.has-banner,
+.friend-profile.has-banner {
+  background:
+    linear-gradient(180deg, rgba(20, 17, 24, 0) 0, rgba(20, 17, 24, 0.2) 24%, #141118 48%),
+    var(--banner-image) center top / auto 48% no-repeat,
+    #141118 !important;
+}
 .account-intro.has-banner {
   background:
     linear-gradient(90deg, rgba(16, 14, 20, 0.95) 0 46%, rgba(16, 14, 20, 0.6) 68%, rgba(16, 14, 20, 0.2)),
@@ -10439,28 +10448,11 @@ tr.has-banner,
 }
 
 /* Frame animations. The frame layer keeps transform: none !important (older frame rules), so these loops
-   animate the separate rotate/scale/translate properties and filter instead. Pricier frames move more. */
+   animate the separate rotate/scale properties and filter instead. Kept calm: glows and shines, slow spins only
+   for ring-shaped frames. */
 @keyframes frame-spin {
   to {
     rotate: 360deg;
-  }
-}
-@keyframes frame-sway {
-  0%,
-  100% {
-    rotate: -4deg;
-  }
-  50% {
-    rotate: 4deg;
-  }
-}
-@keyframes frame-bob {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -4%;
   }
 }
 @keyframes frame-pulse {
@@ -10470,8 +10462,8 @@ tr.has-banner,
     filter: brightness(1);
   }
   50% {
-    scale: 1.05;
-    filter: brightness(1.3) drop-shadow(0 0 4px #ff8a3d);
+    scale: 1.025;
+    filter: brightness(1.2) drop-shadow(0 0 4px #ff8a3d);
   }
 }
 @keyframes frame-shine {
@@ -10536,58 +10528,47 @@ tr.has-banner,
   }
 }
 .frame-silver {
-  --frame-anim: frame-shine 4s ease-in-out infinite;
+  --frame-anim: frame-shine 6s ease-in-out infinite;
 }
 .frame-orbit {
-  --frame-anim: frame-glow 3s ease-in-out infinite;
+  --frame-anim: frame-glow 4s ease-in-out infinite;
   --frame-glow: #c9a7ff;
 }
 .frame-starlit {
-  --frame-anim: frame-spin 48s linear infinite, frame-twinkle 2.6s ease-in-out infinite;
-}
-.frame-fern {
-  --frame-anim: frame-sway 7s ease-in-out infinite;
+  --frame-anim: frame-twinkle 3s ease-in-out infinite;
 }
 .frame-lunar {
-  --frame-anim: frame-spin 20s linear infinite;
+  --frame-anim: frame-glow 4s ease-in-out infinite;
+  --frame-glow: #f3e7b4;
 }
 .frame-sakura {
-  --frame-anim: frame-spin 36s linear infinite;
+  --frame-anim: frame-spin 70s linear infinite;
 }
 .frame-neon {
-  --frame-anim: frame-flicker 5s linear infinite;
+  --frame-anim: frame-flicker 6s linear infinite;
 }
 .frame-ember {
-  --frame-anim: frame-pulse 1.6s ease-in-out infinite;
-}
-.frame-aurora {
-  --frame-anim: frame-hue 14s linear infinite;
-}
-.frame-holo {
-  --frame-anim: frame-holo 5s linear infinite;
-}
-.frame-galaxy {
-  --frame-anim: frame-glow 4s ease-in-out infinite;
-  --frame-glow: #8f7bff;
-}
-.frame-tl-donut {
-  --frame-anim: frame-spin 24s linear infinite;
-}
-.frame-tl-portal {
-  --frame-anim: frame-glow 3s ease-in-out infinite;
-  --frame-glow: #7dff6b;
-}
-.frame-tl-sponge {
-  --frame-anim: frame-bob 3s ease-in-out infinite;
-}
-.frame-tl-rings {
-  --frame-anim: frame-spin 16s linear infinite;
-}
-.frame-tl-slime {
   --frame-anim: frame-pulse 2.4s ease-in-out infinite;
 }
+.frame-aurora {
+  --frame-anim: frame-hue 20s linear infinite;
+}
+.frame-holo {
+  --frame-anim: frame-holo 8s linear infinite;
+}
+.frame-galaxy {
+  --frame-anim: frame-glow 5s ease-in-out infinite;
+  --frame-glow: #8f7bff;
+}
+.frame-tl-portal {
+  --frame-anim: frame-glow 4s ease-in-out infinite;
+  --frame-glow: #7dff6b;
+}
+.frame-tl-slime {
+  --frame-anim: frame-pulse 3s ease-in-out infinite;
+}
 .frame-tl-triangle {
-  --frame-anim: frame-spin 30s linear infinite, frame-glow 3s ease-in-out infinite;
+  --frame-anim: frame-glow 4s ease-in-out infinite;
   --frame-glow: #ffe14d;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -10596,8 +10577,8 @@ tr.has-banner,
   }
 }
 
-/* Celebration effects (assets/cosmetics.js celebrate). Each effect has a motion; the script sets the start
-   point (--ox/--oy), the movement (--tx/--ty or --dx), --spin, --size and --delay per particle. */
+/* Celebration effects (assets/cosmetics.js celebrate). Every effect has its own motion; the script sets the
+   start point (--ox/--oy), the path (--tx/--ty, --dx/--dy, --a/--r), --spin, --size and --delay per particle. */
 .celebration {
   position: fixed;
   inset: 0;
@@ -10622,63 +10603,146 @@ tr.has-banner,
   width: 1.5em;
   height: 1.5em;
 }
-.motion-sway span {
-  animation: celebrate-sway 3s linear var(--delay) forwards;
+/* Centred motions start on their point and are moved from there. */
+.motion-twinkle span,
+.motion-rockets span,
+.motion-ki span,
+.motion-whirl span,
+.motion-portal span,
+.motion-scatter span,
+.motion-pop span {
+  top: var(--oy);
+  translate: -50% -50%;
 }
-.motion-drop span {
-  animation: celebrate-fall 1.7s cubic-bezier(0.5, 0, 0.9, 0.6) var(--delay) forwards;
-  text-shadow: none;
+.motion-twinkle span {
+  animation: celebrate-twinkle 1.1s ease-in-out var(--delay) forwards;
+}
+.motion-gust span {
+  left: -8vw;
+  top: var(--oy);
+  animation: celebrate-gust 2.6s linear var(--delay) forwards;
+}
+.motion-rockets span {
+  animation: celebrate-burst 1.5s cubic-bezier(0.1, 0.8, 0.3, 1) var(--delay) forwards;
+}
+.motion-ki span[data-phase='in'] {
+  animation: celebrate-converge 0.65s ease-in var(--delay) forwards;
+}
+.motion-ki span[data-phase='out'] {
+  animation: celebrate-burst 1.1s cubic-bezier(0.05, 0.9, 0.3, 1) var(--delay) forwards;
+}
+.motion-whirl span {
+  animation: celebrate-whirl 1.9s cubic-bezier(0.3, 0.1, 0.4, 1) var(--delay) forwards;
+}
+.motion-portal span {
+  animation: celebrate-converge 1.2s cubic-bezier(0.6, 0, 0.9, 0.5) var(--delay) forwards;
+}
+.motion-bounce span {
+  animation: celebrate-bounce 2.2s linear var(--delay) forwards;
+}
+.motion-cannon span,
+.motion-fountain span,
+.motion-scatter span {
+  top: var(--oy);
+  animation: celebrate-arc 2.6s linear var(--delay) forwards;
 }
 .motion-rise span {
   top: 104vh;
   animation: celebrate-rise 2.8s ease-in var(--delay) forwards;
 }
-.motion-burst span,
-.motion-shock span,
-.motion-fireworks span,
-.motion-pop span {
-  top: var(--oy);
-  translate: -50% -50%;
-}
-.motion-burst span,
-.motion-shock span {
-  animation: celebrate-burst 1.5s cubic-bezier(0.15, 0.7, 0.3, 1) var(--delay) forwards;
-}
-.motion-fireworks span {
-  animation: celebrate-burst 1.7s cubic-bezier(0.1, 0.8, 0.3, 1) var(--delay) forwards;
-}
-.motion-cannon span,
-.motion-fountain span {
-  top: var(--oy);
-  animation: celebrate-arc 2.6s linear var(--delay) forwards;
+.motion-drop span {
+  animation: celebrate-fall 1.7s cubic-bezier(0.5, 0, 0.9, 0.6) var(--delay) forwards;
+  text-shadow: none;
 }
 .motion-pop span {
   animation: celebrate-pop 1.5s ease-out var(--delay) forwards;
   -webkit-text-stroke: 2px #1a1220;
   paint-order: stroke fill;
 }
+.motion-roll span {
+  top: var(--oy);
+  animation: celebrate-roll 2.6s linear var(--delay) forwards;
+}
+/* Extra layers */
 .celebration-ring {
   position: absolute;
   left: 50vw;
-  top: 42vh;
+  top: 45vh;
   width: 18vmin;
   height: 18vmin;
   margin: -9vmin 0 0 -9vmin;
   border: 4px solid currentColor;
   border-radius: 50%;
+  opacity: 0;
   box-shadow:
     0 0 24px currentColor,
     inset 0 0 18px currentColor;
-  animation: celebrate-ring 0.9s ease-out forwards;
+  animation: celebrate-ring 0.9s ease-out var(--ring-delay, 0ms) forwards;
 }
+.ki-core {
+  position: absolute;
+  left: 50vw;
+  top: 45vh;
+  width: 16vmin;
+  height: 16vmin;
+  margin: -8vmin 0 0 -8vmin;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 22%, currentColor 45%, transparent 70%);
+  filter: drop-shadow(0 0 18px currentColor);
+  animation: celebrate-ki-core 1.1s ease-in forwards;
+}
+.ki-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, #fffbe0, rgba(255, 214, 60, 0.35) 45%, transparent 75%);
+  opacity: 0;
+  animation: celebrate-flash 0.6s ease-out 0.65s forwards;
+}
+.whirl-logo {
+  position: absolute;
+  left: 50vw;
+  top: 45vh;
+  width: 30vmin;
+  height: 30vmin;
+  margin: -15vmin 0 0 -15vmin;
+  filter: drop-shadow(0 0 12px rgba(232, 40, 30, 0.6));
+  animation: celebrate-whirl-logo 2.4s ease-in-out forwards;
+}
+.portal-ring {
+  position: absolute;
+  left: 50vw;
+  top: 45vh;
+  width: 26vmin;
+  height: 26vmin;
+  margin: -13vmin 0 0 -13vmin;
+  border-radius: 50%;
+  border: 6px dashed currentColor;
+  background: radial-gradient(circle, rgba(10, 30, 10, 0.9) 0 40%, transparent 72%);
+  box-shadow:
+    0 0 30px currentColor,
+    inset 0 0 30px currentColor;
+  animation: celebrate-portal 2.6s ease-in-out forwards;
+}
+.rocket {
+  position: absolute;
+  left: var(--ox);
+  top: 104vh;
+  width: 4px;
+  height: 18px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: linear-gradient(#fff, currentColor 40%, transparent);
+  box-shadow: 0 0 10px currentColor;
+  opacity: 0;
+  animation: celebrate-rocket 0.7s cubic-bezier(0.2, 0.7, 0.4, 1) var(--delay) forwards;
+}
+/* Keyframes */
 @keyframes celebrate-fall {
   0% {
     opacity: 0;
     transform: translate(0, 0) rotate(0);
   }
-  8% {
-    opacity: 1;
-  }
+  8%,
   85% {
     opacity: 1;
   }
@@ -10687,7 +10751,29 @@ tr.has-banner,
     transform: translate(var(--dx), 108vh) rotate(var(--spin));
   }
 }
-@keyframes celebrate-sway {
+@keyframes celebrate-twinkle {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(0);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.3) rotate(calc(var(--spin) * 0.3));
+  }
+  55% {
+    opacity: 0.6;
+    transform: scale(0.8) rotate(calc(var(--spin) * 0.5));
+  }
+  75% {
+    opacity: 1;
+    transform: scale(1.1) rotate(calc(var(--spin) * 0.7));
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0) rotate(var(--spin));
+  }
+}
+@keyframes celebrate-gust {
   0% {
     opacity: 0;
     transform: translate(0, 0) rotate(0);
@@ -10696,38 +10782,18 @@ tr.has-banner,
     opacity: 1;
   }
   25% {
-    transform: translate(var(--dx), 27vh) rotate(calc(var(--spin) * 0.25));
+    transform: translate(30vw, calc(var(--dy) * 0.25 - 7vh)) rotate(calc(var(--spin) * 0.25));
   }
   50% {
-    transform: translate(calc(var(--dx) * -1), 54vh) rotate(calc(var(--spin) * 0.5));
+    transform: translate(60vw, calc(var(--dy) * 0.5 + 6vh)) rotate(calc(var(--spin) * 0.5));
   }
   75% {
-    transform: translate(var(--dx), 81vh) rotate(calc(var(--spin) * 0.75));
     opacity: 1;
+    transform: translate(90vw, calc(var(--dy) * 0.75 - 5vh)) rotate(calc(var(--spin) * 0.75));
   }
   100% {
     opacity: 0;
-    transform: translate(calc(var(--dx) * -1), 108vh) rotate(var(--spin));
-  }
-}
-@keyframes celebrate-rise {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0) scale(0.6);
-  }
-  10% {
-    opacity: 0.95;
-  }
-  33% {
-    transform: translate(var(--dx), -38vh) scale(1);
-  }
-  66% {
-    transform: translate(calc(var(--dx) * -1), -76vh) scale(1);
-    opacity: 0.9;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--dx), -112vh) scale(1.1);
+    transform: translate(118vw, var(--dy)) rotate(var(--spin));
   }
 }
 @keyframes celebrate-burst {
@@ -10748,6 +10814,91 @@ tr.has-banner,
     transform: translate(var(--tx), calc(var(--ty) + 9vh)) scale(0.5) rotate(var(--spin));
   }
 }
+@keyframes celebrate-converge {
+  0% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(1);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.2) rotate(var(--spin));
+  }
+}
+@keyframes celebrate-whirl {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(0) rotate(0) scale(0.4);
+  }
+  12% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--a) + 540deg)) translateX(var(--r)) rotate(var(--spin)) scale(1.1);
+  }
+}
+@keyframes celebrate-whirl-logo {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(-200deg);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.1) rotate(0deg);
+  }
+  28% {
+    transform: scale(1) rotate(30deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1) rotate(260deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6) rotate(1080deg);
+  }
+}
+@keyframes celebrate-bounce {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0);
+    animation-timing-function: ease-in;
+  }
+  5% {
+    opacity: 1;
+  }
+  40% {
+    transform: translate(calc(var(--dx) * 0.4), 96vh) rotate(calc(var(--spin) * 0.4));
+    animation-timing-function: ease-out;
+  }
+  55% {
+    transform: translate(calc(var(--dx) * 0.6), 78vh) rotate(calc(var(--spin) * 0.6));
+    animation-timing-function: ease-in;
+  }
+  68% {
+    transform: translate(calc(var(--dx) * 0.75), 96vh) rotate(calc(var(--spin) * 0.75));
+    animation-timing-function: ease-out;
+  }
+  77% {
+    transform: translate(calc(var(--dx) * 0.85), 89vh) rotate(calc(var(--spin) * 0.85));
+    animation-timing-function: ease-in;
+  }
+  86%,
+  92% {
+    opacity: 1;
+    transform: translate(var(--dx), 96vh) rotate(var(--spin));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), 96vh) rotate(var(--spin));
+  }
+}
 @keyframes celebrate-arc {
   0% {
     opacity: 1;
@@ -10765,6 +10916,26 @@ tr.has-banner,
   100% {
     opacity: 0;
     transform: translate(calc(var(--tx) * 1.35), calc(var(--ty) + 75vh)) rotate(var(--spin));
+  }
+}
+@keyframes celebrate-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  10% {
+    opacity: 0.95;
+  }
+  33% {
+    transform: translate(var(--dx), -38vh) scale(1);
+  }
+  66% {
+    opacity: 0.9;
+    transform: translate(calc(var(--dx) * -1), -76vh) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), -112vh) scale(1.1);
   }
 }
 @keyframes celebrate-pop {
@@ -10789,6 +10960,25 @@ tr.has-banner,
     transform: scale(1.15) rotate(var(--spin));
   }
 }
+@keyframes celebrate-roll {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  20% {
+    transform: translate(calc(var(--tx) * 0.2), -4vh) rotate(calc(var(--spin) * 0.2));
+  }
+  30% {
+    transform: translate(calc(var(--tx) * 0.3), 0) rotate(calc(var(--spin) * 0.3));
+  }
+  95% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), 0) rotate(var(--spin));
+  }
+}
 @keyframes celebrate-ring {
   0% {
     opacity: 1;
@@ -10799,6 +10989,71 @@ tr.has-banner,
     transform: scale(6);
   }
 }
+@keyframes celebrate-ki-core {
+  0% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(0.9);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(0.75);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(2.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+@keyframes celebrate-flash {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes celebrate-portal {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(0);
+  }
+  15% {
+    opacity: 1;
+    transform: scale(1) rotate(120deg);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1) rotate(900deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0) rotate(1200deg);
+  }
+}
+@keyframes celebrate-rocket {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(calc(var(--oy) - 104vh));
+  }
+}
+
 /* Shop cards: frames reach a quarter of the avatar size past its edge, so leave room above and below them
    for the price line instead of letting the frame overlap it. */
 .frame-item .frame-visual {

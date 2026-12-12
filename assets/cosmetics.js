@@ -241,13 +241,13 @@ const PARTICLES = {
     colors: ['#bdeeff', '#7fdcff', '#ffffff'],
   },
   'tl-effect-donuts': {
-    motion: 'fall',
+    motion: 'roll',
     count: 24,
     glyphs: ['img:assets/cosmetics/p-donut.svg'],
     colors: ['#ff79b8', '#ffc2dd', '#d9a05b'],
   },
-  'tl-effect-portal': {motion: 'shock', count: 32, glyphs: ['✺', '✹', '✦'], colors: ['#7dff3b', '#e8ff9a', '#2fd04a']},
-  'effect-sparkle': {motion: 'burst', count: 22, glyphs: ['✦', '✧', '⋆'], colors: ['#fff6c9', '#ffe08a', '#ffffff']},
+  'tl-effect-portal': {motion: 'portal', count: 32, glyphs: ['✺', '✹', '✦'], colors: ['#7dff3b', '#e8ff9a', '#2fd04a']},
+  'effect-sparkle': {motion: 'twinkle', count: 22, glyphs: ['✦', '✧', '⋆'], colors: ['#fff6c9', '#ffe08a', '#ffffff']},
   'effect-sakura': {
     motion: 'pop',
     count: 14,
@@ -261,7 +261,7 @@ const PARTICLES = {
     colors: ['#ff6b8b', '#ffd166', '#6be3ff', '#9b8cff', '#7dffb0'],
   },
   'effect-fireworks': {
-    motion: 'fireworks',
+    motion: 'rockets',
     count: 36,
     glyphs: ['✺', '✹', '·'],
     colors: ['#ffb347', '#ff6bd6', '#6bc8ff', '#fff27a'],
@@ -269,44 +269,142 @@ const PARTICLES = {
 };
 
 const random = (min, max) => min + Math.random() * (max - min);
-/** Start point and movement of one particle for each motion (CSS custom properties, see .celebration in styles.css). */
-function placeParticle(style, motion, index, bursts) {
-  const set = (name, value) => style.setProperty(name, value);
+const vw = (n) => `${n.toFixed(1)}vw`,
+  vh = (n) => `${n.toFixed(1)}vh`,
+  vmin = (n) => `${n.toFixed(1)}vmin`,
+  ms = (n) => `${Math.round(n)}ms`;
+/** Points on a circle around the screen centre, used by the radial motions. */
+function radial(set, distance) {
+  const angle = random(0, Math.PI * 2);
+  set('--tx', vmin(Math.cos(angle) * distance));
+  set('--ty', vmin(Math.sin(angle) * distance));
+}
+/** Start point, path and timing of one particle; styles.css (.celebration) turns these into the motion. */
+function placeParticle(p, motion, index, count, bursts) {
+  const set = (name, value) => p.style.setProperty(name, value);
   set('--spin', `${Math.round(random(-360, 360))}deg`);
   set('--size', `${random(0.8, 1.9).toFixed(2)}rem`);
-  if (motion === 'burst' || motion === 'shock' || motion === 'fireworks') {
-    const burst = bursts[index % bursts.length],
-      angle = random(0, Math.PI * 2),
-      distance = random(12, motion === 'fireworks' ? 24 : 36);
-    set('--ox', `${burst.x}vw`);
-    set('--oy', `${burst.y}vh`);
-    set('--tx', `${(Math.cos(angle) * distance).toFixed(1)}vmin`);
-    set('--ty', `${(Math.sin(angle) * distance).toFixed(1)}vmin`);
-    set('--delay', `${Math.round(burst.delay + random(0, 120))}ms`);
-  } else if (motion === 'cannon' || motion === 'fountain') {
-    // Confetti shoots up from both bottom corners, a fountain from the middle, then everything falls.
-    const left = index % 2 === 0;
-    set('--ox', motion === 'fountain' ? `${random(46, 54)}vw` : left ? '-2vw' : '102vw');
-    set('--oy', '104vh');
-    set('--tx', motion === 'fountain' ? `${random(-32, 32)}vw` : `${(left ? 1 : -1) * random(18, 55)}vw`);
-    set('--ty', `${-random(55, 90)}vh`);
-    set('--delay', `${Math.round(random(0, 300))}ms`);
-  } else if (motion === 'pop') {
-    set('--ox', `${random(12, 80)}vw`);
-    set('--oy', `${random(15, 70)}vh`);
-    set('--spin', `${Math.round(random(-14, 14))}deg`);
-    set('--size', `${random(1.4, 2.4).toFixed(2)}rem`);
-    set('--delay', `${index * 110}ms`);
-  } else {
-    // fall, sway, drop and rise: spread across the width with a little sideways drift.
-    set('--ox', `${random(0, 100)}vw`);
-    set(
-      '--dx',
-      `${random(motion === 'sway' || motion === 'rise' ? 4 : -15, motion === 'sway' || motion === 'rise' ? 10 : 15).toFixed(1)}vw`,
-    );
-    set('--delay', `${Math.round(random(0, motion === 'drop' ? 700 : 450))}ms`);
-    if (motion === 'drop') set('--spin', '0deg');
+  set('--delay', ms(random(0, 400)));
+  set('--ox', vw(random(0, 100)));
+  set('--oy', '50vh');
+  set('--dx', vw(random(-15, 15)));
+  switch (motion) {
+    case 'twinkle':
+      set('--ox', vw(random(6, 94)));
+      set('--oy', vh(random(8, 85)));
+      set('--size', `${random(0.9, 2.3).toFixed(2)}rem`);
+      set('--delay', ms(random(0, 1200)));
+      break;
+    case 'gust':
+      set('--oy', vh(random(5, 85)));
+      set('--dy', vh(random(-20, 25)));
+      set('--delay', ms(random(0, 900)));
+      break;
+    case 'rockets': {
+      const burst = bursts[index % bursts.length];
+      set('--ox', vw(burst.x));
+      set('--oy', vh(burst.y));
+      radial(set, random(9, 22));
+      set('--delay', ms(burst.delay + 700 + random(0, 80)));
+      break;
+    }
+    case 'ki':
+      // The first half is drawn in while the blast charges, the rest flies out when it fires.
+      set('--ox', '50vw');
+      set('--oy', '45vh');
+      p.dataset.phase = index < count / 2 ? 'in' : 'out';
+      radial(set, index < count / 2 ? random(22, 42) : random(30, 75));
+      set('--delay', ms(index < count / 2 ? random(0, 350) : 650 + random(0, 120)));
+      break;
+    case 'whirl':
+      set('--ox', '50vw');
+      set('--oy', '45vh');
+      set('--a', `${Math.round(random(0, 360))}deg`);
+      set('--r', vmin(random(32, 62)));
+      set('--delay', ms(450 + random(0, 500)));
+      break;
+    case 'portal':
+      set('--ox', '50vw');
+      set('--oy', '45vh');
+      radial(set, random(30, 58));
+      set('--delay', ms(250 + random(0, 1000)));
+      break;
+    case 'bounce':
+      set('--ox', vw(random(6, 92)));
+      set('--dx', vw(random(-8, 8)));
+      set('--delay', ms(index * 110));
+      break;
+    case 'cannon':
+    case 'fountain': {
+      // Confetti shoots up from both bottom corners, a fountain from the middle, then everything falls.
+      const left = index % 2 === 0;
+      set('--ox', motion === 'fountain' ? vw(random(46, 54)) : left ? '-2vw' : '102vw');
+      set('--oy', '104vh');
+      set('--tx', motion === 'fountain' ? vw(random(-32, 32)) : vw((left ? 1 : -1) * random(18, 55)));
+      set('--ty', vh(-random(55, 90)));
+      set('--delay', ms(random(0, 300)));
+      break;
+    }
+    case 'scatter':
+      set('--ox', '50vw');
+      set('--oy', '50vh');
+      set('--tx', vw((index % 2 ? 1 : -1) * random(8, 45)));
+      set('--ty', vh(-random(10, 35)));
+      set('--delay', ms(random(0, 120)));
+      break;
+    case 'rise':
+      set('--dx', vw(random(4, 10)));
+      set('--delay', ms(random(0, 700)));
+      break;
+    case 'drop':
+      // Blocks fall in columns, like pieces in a well.
+      set('--ox', vw(Math.round(random(0, 19)) * 5));
+      set('--spin', '0deg');
+      set('--dx', '0vw');
+      set('--delay', ms(random(0, 900)));
+      break;
+    case 'pop':
+      set('--ox', vw(random(12, 80)));
+      set('--oy', vh(random(15, 70)));
+      set('--spin', `${Math.round(random(-14, 14))}deg`);
+      set('--size', `${random(1.4, 2.4).toFixed(2)}rem`);
+      set('--delay', ms(index * 110));
+      break;
+    case 'roll': {
+      const right = index % 2 === 0;
+      set('--ox', right ? '-10vw' : '106vw');
+      set('--oy', vh(random(62, 90)));
+      set('--tx', vw((right ? 1 : -1) * 124));
+      set('--spin', `${right ? 720 : -720}deg`);
+      set('--size', `${random(1.5, 2.4).toFixed(2)}rem`);
+      set('--delay', ms(index * 120));
+      break;
+    }
   }
+}
+/** Extra layers some effects draw besides their particles (a charging orb, rings, a logo, rockets). */
+function effectExtras(layer, motion, spec, bursts) {
+  const add = (cls, styles = {}) => {
+    const el = document.createElement(cls === 'whirl-logo' ? 'img' : 'i');
+    el.className = cls;
+    for (const [key, value] of Object.entries(styles)) el.style.setProperty(key, value);
+    layer.append(el);
+    return el;
+  };
+  if (motion === 'ki') {
+    add('ki-core', {color: spec.colors[1] || spec.colors[0]});
+    add('ki-flash');
+    for (const delay of [650, 800, 950]) add('celebration-ring', {color: spec.colors[0], '--ring-delay': ms(delay)});
+  }
+  if (motion === 'whirl' && spec.logo) {
+    const logo = add('whirl-logo');
+    logo.src = spec.logo;
+    logo.alt = '';
+  }
+  if (motion === 'portal') add('portal-ring', {color: spec.colors[0]});
+  if (motion === 'rockets')
+    for (const burst of bursts)
+      add('rocket', {'--ox': vw(burst.x), '--oy': vh(burst.y), '--delay': ms(burst.delay), color: spec.colors[0]});
 }
 /** Plays a celebration effect once. Does nothing for reduced-motion users. */
 export function celebrate(effect) {
@@ -319,15 +417,10 @@ export function celebrate(effect) {
   layer.className = `celebration ${effect} motion-${motion}`;
   layer.setAttribute('aria-hidden', 'true');
   const bursts =
-    motion === 'fireworks'
-      ? [0, 1, 2].map((k) => ({x: random(22, 78), y: random(18, 45), delay: k * 380}))
-      : [{x: 50, y: 42, delay: 0}];
-  if (motion === 'shock') {
-    const ring = document.createElement('i');
-    ring.className = 'celebration-ring';
-    ring.style.color = spec.colors[0];
-    layer.append(ring);
-  }
+    motion === 'rockets'
+      ? [0, 1, 2].map((k) => ({x: random(18, 82), y: random(14, 40), delay: k * 450}))
+      : [{x: 50, y: 45, delay: 0}];
+  effectExtras(layer, motion, spec, bursts);
   for (let i = 0; i < spec.count; i++) {
     const p = document.createElement('span');
     const glyph = spec.glyphs[i % spec.glyphs.length];
@@ -337,10 +430,10 @@ export function celebrate(effect) {
       img.alt = '';
       p.append(img);
     } else p.textContent = glyph;
-    placeParticle(p.style, motion, i, bursts);
+    placeParticle(p, motion, i, spec.count, bursts);
     p.style.color = spec.colors[i % spec.colors.length];
     layer.append(p);
   }
   document.body.append(layer);
-  setTimeout(() => layer.remove(), 3400);
+  setTimeout(() => layer.remove(), 3800);
 }
