@@ -1,6 +1,5 @@
 import freezeOffer from './streak-freeze.json' with {type: 'json'};
 import {t, localize} from './i18n.js';
-import {runtimeConfig} from './runtime-config.js';
 import {FRAMES, avatarMarkup} from './avatar.js';
 import {COSMETIC_TYPES, cosmeticItem, COSMETIC_ITEMS, nameMarkup, bannerClass, celebrate} from './cosmetics.js';
 export const THEMES = [
@@ -185,7 +184,7 @@ async function backgroundStore(operation, value) {
     tx.onabort = () => reject(tx.error || new Error('Background storage was interrupted.'));
   });
 }
-export async function prepareBackground(file) {
+async function prepareBackground(file) {
   if (!file || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type))
     throw new Error('Choose a PNG, JPEG, or WebP image.');
   if (file.size > 8 * 1024 * 1024) throw new Error('Choose an image smaller than 8 MB.');
@@ -222,7 +221,7 @@ const blobToDataUrl = (blob) =>
     reader.readAsDataURL(blob);
   });
 /** Encodes an uploaded background for the account, shrinking it if it would exceed the server limit. */
-export async function backgroundForAccount(upload) {
+async function backgroundForAccount(upload) {
   let url = await blobToDataUrl(upload.blob),
     {width, height} = upload;
   if (url.length > 990_000) {
@@ -250,17 +249,15 @@ export function moveProfileCrop(width, height, crop, dx, dy, previewSize) {
     range > 0 ? Math.max(0, Math.min(100, value - ((delta * side) / previewSize / range) * 100)) : 50;
   return {...crop, x: position(crop.x, dx, width - side), y: position(crop.y, dy, height - side)};
 }
-function drawProfileCrop(canvas, bitmap, crop, fill = false) {
+function drawProfileCrop(canvas, bitmap, crop) {
   const {x, y, side} = profileCrop(bitmap.width, bitmap.height, crop),
     context = canvas.getContext('2d');
-  context.clearRect(0, 0, canvas.width, canvas.height);
-  if (fill) {
-    context.fillStyle = '#151515';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-  }
+  // JPEG has no transparency: fill first so transparent PNGs get a dark, not black, background.
+  context.fillStyle = '#151515';
+  context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(bitmap, x, y, side, side, 0, 0, canvas.width, canvas.height);
 }
-export async function prepareProfilePicture(file, {shared = false, crop = {}} = {}) {
+export async function prepareProfilePicture(file, {crop = {}} = {}) {
   if (!file || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type))
     throw new Error('Choose a PNG, JPEG, or WebP image.');
   if (file.size > 8 * 1024 * 1024) throw new Error('Choose an image smaller than 8 MB.');
@@ -272,17 +269,15 @@ export async function prepareProfilePicture(file, {shared = false, crop = {}} = 
   }
   try {
     if (bitmap.width * bitmap.height > 24000000) throw new Error('Choose an image with fewer than 24 million pixels.');
-    const size = shared ? 160 : 256,
-      canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    drawProfileCrop(canvas, bitmap, crop, shared);
-    return shared ? canvas.toDataURL('image/jpeg', 0.85) : canvas.toDataURL('image/png');
+    const canvas = document.createElement('canvas');
+    canvas.width = 160;
+    canvas.height = 160;
+    drawProfileCrop(canvas, bitmap, crop);
+    return canvas.toDataURL('image/jpeg', 0.85);
   } finally {
     bitmap.close();
   }
 }
-const shared = runtimeConfig.mode === 'supabase';
 const TYPE_BY_TAB = Object.fromEntries(COSMETIC_TYPES.map((t) => [t.tab, t]));
 // Eight item kinds grouped into four tabs; each tab stacks its sections so there are no sub-tabs.
 const TAB_GROUPS = [
@@ -292,7 +287,15 @@ const TAB_GROUPS = [
   {id: 'themes', label: 'Themes', views: ['themes']},
 ];
 const tabGroup = (id) => TAB_GROUPS.find((g) => g.id === id || g.views.includes(id)) || TAB_GROUPS[0];
-const EFFECT_ICONS = {'effect-sparkle': '✦', 'effect-sakura': '✸', 'effect-confetti': '❖', 'effect-fireworks': '✺', 'tl-effect-bubbles': 'img:assets/cosmetics/p-bubble.svg', 'tl-effect-donuts': 'img:assets/cosmetics/p-donut.svg', 'tl-effect-portal': '✺'};
+const EFFECT_ICONS = {
+  'effect-sparkle': '✦',
+  'effect-sakura': '✸',
+  'effect-confetti': '❖',
+  'effect-fireworks': '✺',
+  'tl-effect-bubbles': 'img:assets/cosmetics/p-bubble.svg',
+  'tl-effect-donuts': 'img:assets/cosmetics/p-donut.svg',
+  'tl-effect-portal': '✺',
+};
 const PICTURE_CHECK = {
   'not-configured': 'The automatic safety check is not set up on the server yet.',
   'openai-401': 'The safety check service rejected the server’s API key.',
@@ -439,7 +442,7 @@ export function createAppearance(ctx) {
       source = ctx.app.querySelector('#profile-crop-source'),
       selection = ctx.app.querySelector('#profile-crop-selection');
     if (!preview || !source || !selection || !cropBitmap) return;
-    drawProfileCrop(preview, cropBitmap, crop, shared);
+    drawProfileCrop(preview, cropBitmap, crop);
     const zoomLabel = ctx.app.querySelector('#profile-crop-zoom-label');
     if (zoomLabel) zoomLabel.textContent = Math.round(crop.zoom * 100) + '%';
     const zoomOut = ctx.app.querySelector('[data-action="appearance:crop-zoom-out"]'),
@@ -526,7 +529,7 @@ export function createAppearance(ctx) {
   function setPreferences(patch) {
     const next = normalizeAppearance({...prefs, ...patch});
     store(next, Date.now());
-    if (shared && ctx.user()) {
+    if (ctx.user()) {
       clearTimeout(syncTimer);
       syncTimer = setTimeout(
         () =>
@@ -542,7 +545,7 @@ export function createAppearance(ctx) {
   }
   /** First sign-in after this feature: copy this browser's look to the account. */
   function pushLocal() {
-    if (!shared || !ctx.user() || JSON.stringify(prefs) === JSON.stringify(DEFAULT_APPEARANCE)) return;
+    if (!ctx.user() || JSON.stringify(prefs) === JSON.stringify(DEFAULT_APPEARANCE)) return;
     ctx
       .api('/api/appearance', prefs)
       .then((r) => {
@@ -554,7 +557,7 @@ export function createAppearance(ctx) {
   function adoptRemote(remote, silent = false) {
     if (!remote || Number(remote.savedAt) <= readSavedAt()) return;
     const next = normalizeAppearance(remote);
-    if (next.background === 'custom' && !uploadUrl && !upload && !(shared && next.bgImageAt))
+    if (next.background === 'custom' && !uploadUrl && !upload && !next.bgImageAt)
       next.background = prefs.background === 'custom' ? 'none' : prefs.background;
     store(next, Number(remote.savedAt));
     if (!silent) refreshPage();
@@ -584,7 +587,7 @@ export function createAppearance(ctx) {
   let bgSync = null,
     bgSyncFailedAt = 0;
   function syncBackground() {
-    if (!shared || !ctx.user() || bgSync || Date.now() - bgSyncFailedAt < 60000) return;
+    if (!ctx.user() || bgSync || Date.now() - bgSyncFailedAt < 60000) return;
     const local = upload?.remoteAt || 0,
       push = upload?.blob && !upload.remoteAt && prefs.background === 'custom',
       pull = prefs.bgImageAt > local;
@@ -709,14 +712,14 @@ export function createAppearance(ctx) {
     });
   function pictureView() {
     if (cropBitmap) queueMicrotask(renderCrop);
-    return `<section class="appearance-section"><h2>${t('appearance.picture')}</h2><p>${shared ? 'Choose a picture for your account. After an automatic safety check it is shown next to your username to your friends and on the leaderboard.' : 'Choose a personal image for your account. It is visible only to you, never on leaderboards or other players’ screens.'}</p><div class="profile-picture-editor">${avatar(equipped(), '', 'Your profile picture')}<div><label class="btn secondary small ${busy || !ctx.user() ? 'is-disabled' : ''}" for="appearance-profile-file">${ctx.user()?.hasPicture ? 'Change picture' : 'Upload picture'}</label><input id="appearance-profile-file" class="file-hidden" type="file" accept="image/png,image/jpeg,image/webp" ${busy || !ctx.user() ? 'disabled' : ''}><p class="subtle">PNG, JPEG or WebP · Up to 8 MB. Cropped to a square and saved with your account.</p>${ctx.user()?.hasPicture ? btn('appearance:remove-picture', 'Remove picture', 'btn ghost small', busy ? 'disabled' : '') : ''}${!ctx.user() ? btn('login', 'Sign in to add a picture', 'btn secondary') : ''}</div></div>${cropFile ? `<div class="profile-crop-editor"><h3>${t('appearance.crop')}</h3><p class="subtle">Drag the box to move it and drag any corner to resize. Your current picture stays unchanged until you save.</p>${cropStage('profile-crop-selection', '<canvas id="profile-crop-source" aria-label="Original image"></canvas>', 'Profile picture crop')}<div class="profile-crop-controls"><span class="profile-crop-caption">Final preview</span><canvas id="profile-crop-preview" width="256" height="256" aria-label="Profile picture preview"></canvas><div class="profile-crop-zoom">${btn('appearance:crop-zoom-out', '−', 'btn ghost small', 'aria-label="Zoom out"')}<span id="profile-crop-zoom-label">${Math.round(crop.zoom * 100)}%</span>${btn('appearance:crop-zoom-in', '+', 'btn ghost small', 'aria-label="Zoom in"')}</div><p class="subtle">Drag a corner, scroll or use + to zoom in. At 100%, the box is as large as the image allows.</p><div class="profile-crop-actions">${btn('appearance:save-crop', 'Save picture', 'btn', busy ? 'disabled' : '')}${cropBlocked ? btn('appearance:review-crop', 'Request manual review', 'btn secondary', busy ? 'disabled' : '') : ''}${btn('appearance:cancel-crop', 'Cancel', 'btn ghost', busy ? 'disabled' : '')}</div></div></div>` : ''}${shared && ctx.user()?.hasPicture ? `<div class="picture-status ${ctx.user().pictureStatus === 'approved' ? 'ok' : ''}" role="status"><p>${PICTURE_STATUS[ctx.user().pictureStatus] || PICTURE_STATUS.private}${ctx.user().pictureStatus !== 'approved' && PICTURE_CHECK[ctx.user().pictureCheck] ? ' ' + PICTURE_CHECK[ctx.user().pictureCheck] : ''}</p>${ctx.user().pictureStatus === 'approved' ? '' : btn('appearance:share-picture', ctx.user().pictureStatus === 'pending' ? 'Check again' : 'Share with friends', 'btn secondary small', busy ? 'disabled' : '')}</div>` : ''}<p class="subtle">${shared ? 'Images are resized and metadata is removed. Every upload is checked for nudity, sexual content, graphic violence and self-harm; flagged pictures can be submitted privately for manual review. If the automatic check is unavailable, the picture stays visible only to you until it has been reviewed.' : 'Images are resized and metadata is removed. Their content is not automatically moderated; keeping them private prevents unwanted images appearing to other players.'}</p></section>`;
+    return `<section class="appearance-section"><h2>${t('appearance.picture')}</h2><p>Choose a picture for your account. After an automatic safety check it is shown next to your username to your friends and on the leaderboard.</p><div class="profile-picture-editor">${avatar(equipped(), '', 'Your profile picture')}<div><label class="btn secondary small ${busy || !ctx.user() ? 'is-disabled' : ''}" for="appearance-profile-file">${ctx.user()?.hasPicture ? 'Change picture' : 'Upload picture'}</label><input id="appearance-profile-file" class="file-hidden" type="file" accept="image/png,image/jpeg,image/webp" ${busy || !ctx.user() ? 'disabled' : ''}><p class="subtle">PNG, JPEG or WebP · Up to 8 MB. Cropped to a square and saved with your account.</p>${ctx.user()?.hasPicture ? btn('appearance:remove-picture', 'Remove picture', 'btn ghost small', busy ? 'disabled' : '') : ''}${!ctx.user() ? btn('login', 'Sign in to add a picture', 'btn secondary') : ''}</div></div>${cropFile ? `<div class="profile-crop-editor"><h3>${t('appearance.crop')}</h3><p class="subtle">Drag the box to move it and drag any corner to resize. Your current picture stays unchanged until you save.</p>${cropStage('profile-crop-selection', '<canvas id="profile-crop-source" aria-label="Original image"></canvas>', 'Profile picture crop')}<div class="profile-crop-controls"><span class="profile-crop-caption">Final preview</span><canvas id="profile-crop-preview" width="256" height="256" aria-label="Profile picture preview"></canvas><div class="profile-crop-zoom">${btn('appearance:crop-zoom-out', '−', 'btn ghost small', 'aria-label="Zoom out"')}<span id="profile-crop-zoom-label">${Math.round(crop.zoom * 100)}%</span>${btn('appearance:crop-zoom-in', '+', 'btn ghost small', 'aria-label="Zoom in"')}</div><p class="subtle">Drag a corner, scroll or use + to zoom in. At 100%, the box is as large as the image allows.</p><div class="profile-crop-actions">${btn('appearance:save-crop', 'Save picture', 'btn', busy ? 'disabled' : '')}${cropBlocked ? btn('appearance:review-crop', 'Request manual review', 'btn secondary', busy ? 'disabled' : '') : ''}${btn('appearance:cancel-crop', 'Cancel', 'btn ghost', busy ? 'disabled' : '')}</div></div></div>` : ''}${shared && ctx.user()?.hasPicture ? `<div class="picture-status ${ctx.user().pictureStatus === 'approved' ? 'ok' : ''}" role="status"><p>${PICTURE_STATUS[ctx.user().pictureStatus] || PICTURE_STATUS.private}${ctx.user().pictureStatus !== 'approved' && PICTURE_CHECK[ctx.user().pictureCheck] ? ' ' + PICTURE_CHECK[ctx.user().pictureCheck] : ''}</p>${ctx.user().pictureStatus === 'approved' ? '' : btn('appearance:share-picture', ctx.user().pictureStatus === 'pending' ? 'Check again' : 'Share with friends', 'btn secondary small', busy ? 'disabled' : '')}</div>` : ''}<p class="subtle">Images are resized and metadata is removed. Every upload is checked for nudity, sexual content, graphic violence and self-harm; flagged pictures can be submitted privately for manual review. If the automatic check is unavailable, the picture stays visible only to you until it has been reviewed.</p></section>`;
   }
   function framesView(controls = true) {
     const items = FRAMES.filter((f) => filter === 'all' || owns(f.id));
     return `<section class="appearance-section"><div class="appearance-section-head"><div><h2>${t('appearance.signature')}</h2><p>Earn Loop Shards through daily play. Preview a frame before you choose it.</p></div>${controls ? filterControl() : ''}</div>${controls ? guestBanner('profile frames') : ''}<div class="frame-collection">${items.map((f) => `<article class="frame-item ${preview === f.id ? 'is-previewed' : ''}" data-frame-id="${f.id}"><button type="button" class="frame-visual" data-action="appearance:preview:${f.id}" aria-label="Preview ${esc(f.name)}" aria-pressed="${preview === f.id}">${avatar(f.id)}<span class="frame-state">${equipped() === f.id ? 'Equipped' : owns(f.id) ? 'Owned' : '◇ ' + fmt(f.price)}</span></button><div class="frame-item-copy"><h3>${esc(f.name)}</h3><p>${esc(f.description)}</p><div class="frame-item-actions">${btn('appearance:preview:' + f.id, 'Preview', 'btn ghost small')}${!ctx.user() ? '' : equipped() === f.id ? '<span class="equipped-label">✓ Equipped</span>' : owns(f.id) ? btn('appearance:equip:' + f.id, 'Equip', 'btn secondary small', busy ? 'disabled' : '') : btn('appearance:buy:' + f.id, '◇ ' + fmt(f.price) + ' · Unlock', 'btn secondary small', busy || loading || !wallet() || wallet().balance < f.price ? 'disabled' : '')}</div></div></article>`).join('')}</div><p class="appearance-help">${ctx.user() ? 'Shards are earned in-game. Cosmetics never change scores, hints, or quiz difficulty.' : 'Themes and backgrounds work without an account.'}</p></section>`;
   }
   function themesView() {
-    return `<section class="appearance-section"><div class="appearance-section-head"><div><h2>${t('appearance.mood')}</h2><p>Choose an accent palette. Every theme keeps the dark, quiet canvas.</p></div><span class="appearance-free">Free for everyone</span></div><div class="theme-collection">${THEMES.map((t) => `<button type="button" class="theme-option ${prefs.theme === t.id ? 'is-selected' : ''}" data-action="appearance:theme:${t.id}" aria-pressed="${prefs.theme === t.id}" style="--swatch-canvas:${t.colors[0]};--swatch-panel:${t.colors[1]};--swatch-accent:${t.colors[2]}"><span class="theme-mini"><i></i><span><b></b><b></b><b></b></span><em></em></span><span class="theme-option-copy"><strong>${t.name}</strong><small>${t.description}</small><span>${prefs.theme === t.id ? '✓ Active theme' : 'Apply theme'}</span></span></button>`).join('')}</div><p class="appearance-help">${shared ? 'Your theme is saved with your account and follows you to every device.' : 'Your theme is saved in this browser.'} It does not change your friends’ screens.</p></section>`;
+    return `<section class="appearance-section"><div class="appearance-section-head"><div><h2>${t('appearance.mood')}</h2><p>Choose an accent palette. Every theme keeps the dark, quiet canvas.</p></div><span class="appearance-free">Free for everyone</span></div><div class="theme-collection">${THEMES.map((t) => `<button type="button" class="theme-option ${prefs.theme === t.id ? 'is-selected' : ''}" data-action="appearance:theme:${t.id}" aria-pressed="${prefs.theme === t.id}" style="--swatch-canvas:${t.colors[0]};--swatch-panel:${t.colors[1]};--swatch-accent:${t.colors[2]}"><span class="theme-mini"><i></i><span><b></b><b></b><b></b></span><em></em></span><span class="theme-option-copy"><strong>${t.name}</strong><small>${t.description}</small><span>${prefs.theme === t.id ? '✓ Active theme' : 'Apply theme'}</span></span></button>`).join('')}</div><p class="appearance-help">Your theme is saved with your account and follows you to every device. It does not change your friends’ screens.</p></section>`;
   }
   function backgroundsView() {
     const custom = upload && uploadUrl && prefs.background === 'custom';
@@ -725,7 +728,7 @@ export function createAppearance(ctx) {
     const fit = custom
       ? `<div class="background-fit"><div class="background-fit-head"><div><h3>${t('appearance.fit')}</h3><p>Drag a box to choose what shows. Drag any corner to zoom.</p></div>${btn('appearance:fit-reset', 'Reset both', 'btn ghost small')}</div><div class="background-fit-editors"><div><span class="background-fit-label">Page background</span>${cropStage('page-crop-selection', `<img src="${esc(uploadUrl)}" alt="Your uploaded background" draggable="false">`, 'Page background area')}</div><div><span class="background-fit-label">Profile card</span>${cropStage('backdrop-crop-selection', `<img src="${esc(uploadUrl)}" alt="" draggable="false">`, 'Profile card background area')}</div></div></div>`
       : '';
-    return `<section class="appearance-section"><div class="appearance-section-head"><div><h2>${t('appearance.scene')}</h2><p>Start with an original backdrop or bring an image of your own.</p></div><span class="appearance-free">${shared ? 'Saved with your account' : t('stats.saved')}</span></div><div class="background-collection">${BACKGROUNDS.map((b) => `<button type="button" class="background-option ${prefs.background === b.id ? 'is-selected' : ''}" data-action="appearance:background:${b.id}" aria-pressed="${prefs.background === b.id}"><span class="background-sample backdrop-${b.id}"></span><strong>${b.name}</strong><small>${prefs.background === b.id ? '✓ Selected' : b.description}</small></button>`).join('')}${upload ? `<button type="button" class="background-option ${prefs.background === 'custom' ? 'is-selected' : ''}" data-action="appearance:background:custom" aria-pressed="${prefs.background === 'custom'}"><span class="background-sample backdrop-custom"></span><strong>Your image</strong><small>${esc(upload.name)}</small></button>` : ''}</div><div class="background-upload"><div><h3>${t('appearance.space')}</h3><p>PNG, JPEG, or WebP, up to 8 MB. Images are resized for faster loading${shared ? ' and saved privately with your account, so they follow you to other devices. Only you can see them.' : ' and stay in this browser.'}</p></div><label class="btn secondary ${busy ? 'is-disabled' : ''}" for="appearance-background-file">${busy ? 'Preparing image…' : upload ? 'Replace image' : 'Upload image'}</label><input type="file" id="appearance-background-file" accept="image/png,image/jpeg,image/webp" ${busy ? 'disabled' : ''}>${upload ? btn('appearance:remove-upload', 'Remove upload', 'btn ghost small', busy ? 'disabled' : '') : ''}</div><div class="background-settings"><div class="background-dim-field"><label for="appearance-dim">Dim background <output id="appearance-dim-value">${prefs.dim}%</output></label><input id="appearance-dim" class="range" type="range" min="35" max="90" step="5" value="${prefs.dim}" style="${dimStyle}"><p>Keep the page readable while letting your background show through.</p></div></div>${fit}</section>`;
+    return `<section class="appearance-section"><div class="appearance-section-head"><div><h2>${t('appearance.scene')}</h2><p>Start with an original backdrop or bring an image of your own.</p></div><span class="appearance-free">Saved with your account</span></div><div class="background-collection">${BACKGROUNDS.map((b) => `<button type="button" class="background-option ${prefs.background === b.id ? 'is-selected' : ''}" data-action="appearance:background:${b.id}" aria-pressed="${prefs.background === b.id}"><span class="background-sample backdrop-${b.id}"></span><strong>${b.name}</strong><small>${prefs.background === b.id ? '✓ Selected' : b.description}</small></button>`).join('')}${upload ? `<button type="button" class="background-option ${prefs.background === 'custom' ? 'is-selected' : ''}" data-action="appearance:background:custom" aria-pressed="${prefs.background === 'custom'}"><span class="background-sample backdrop-custom"></span><strong>Your image</strong><small>${esc(upload.name)}</small></button>` : ''}</div><div class="background-upload"><div><h3>${t('appearance.space')}</h3><p>PNG, JPEG, or WebP, up to 8 MB. Images are resized for faster loading and saved privately with your account, so they follow you to other devices. Only you can see them.</p></div><label class="btn secondary ${busy ? 'is-disabled' : ''}" for="appearance-background-file">${busy ? 'Preparing image…' : upload ? 'Replace image' : 'Upload image'}</label><input type="file" id="appearance-background-file" accept="image/png,image/jpeg,image/webp" ${busy ? 'disabled' : ''}>${upload ? btn('appearance:remove-upload', 'Remove upload', 'btn ghost small', busy ? 'disabled' : '') : ''}</div><div class="background-settings"><div class="background-dim-field"><label for="appearance-dim">Dim background <output id="appearance-dim-value">${prefs.dim}%</output></label><input id="appearance-dim" class="range" type="range" min="35" max="90" step="5" value="${prefs.dim}" style="${dimStyle}"><p>Keep the page readable while letting your background show through.</p></div></div>${fit}</section>`;
   }
   function freezeView() {
     const owned = ctx.freezeCount?.() || 0;
@@ -750,7 +753,7 @@ export function createAppearance(ctx) {
   function view() {
     const selected = itemDef(preview) || {...FRAMES[0], type: 'frame'},
       look = previewLook(selected);
-    return `<section class="appearance-heading"><div><span class="mode-label">${t('shop')}</span><h1>${t('appearance.yours')}</h1><p>Spend Loop Shards on frames, titles, name colours, banners and effects. Your friends see them next to your name.</p></div></section><div class="appearance-layout"><aside class="appearance-showcase"><div class="profile-showcase${bannerClass(look)}"><span class="showcase-caption">Your profile preview</span><div class="profile-showcase-avatar">${avatar(selected.type === 'frame' ? selected.id : equipped(), 'large')}</div><h2 class="showcase-name">${nameMarkup(ctx.user()?.username || 'Your cartoon alias', look, esc)}</h2><p>Your next great guess starts here.</p><span class="showcase-frame-name">${esc(selected.name)}</span><div class="showcase-action">${itemAction(selected, false)}</div></div><div class="appearance-wallet"><span>Loop Shards</span><strong>${ctx.user() ? (loading && !wallet() ? '…' : '◇ ' + fmt(wallet()?.balance || 0)) : '◇ 0'}</strong><p>${ctx.user() ? 'Finish daily quizzes and claim your rewards to collect new frames.' : 'Create an account to earn shards through daily play.'}</p>${btn(ctx.user() ? 'rewards' : 'register', ctx.user() ? 'Earn more shards' : 'Create account', 'btn ghost small')}</div><p class="appearance-local-note">${shared ? 'Themes, backdrops, cosmetics and your uploaded background are saved with your account.' : 'Themes and uploaded backgrounds are personal to this browser. Owned frames stay with your account.'}</p></aside><div class="appearance-workspace"><div class="appearance-tabs" role="group" aria-label="Shop sections">${TAB_GROUPS.map((g) => btn('appearance:tab:' + g.id, g.label, tab === g.id ? 'selected' : '', 'aria-pressed="' + (tab === g.id) + '"')).join('')}</div>${error ? `<p class="media-error" role="alert">${esc(error)}</p>` : ''}${status ? `<p class="appearance-status" role="status">${esc(status)}</p>` : ''}${tab === 'frames' ? freezeView() : ''}${tabGroup(
+    return `<section class="appearance-heading"><div><span class="mode-label">${t('shop')}</span><h1>${t('appearance.yours')}</h1><p>Spend Loop Shards on frames, titles, name colours, banners and effects. Your friends see them next to your name.</p></div></section><div class="appearance-layout"><aside class="appearance-showcase"><div class="profile-showcase${bannerClass(look)}"><span class="showcase-caption">Your profile preview</span><div class="profile-showcase-avatar">${avatar(selected.type === 'frame' ? selected.id : equipped(), 'large')}</div><h2 class="showcase-name">${nameMarkup(ctx.user()?.username || 'Your cartoon alias', look, esc)}</h2><p>Your next great guess starts here.</p><span class="showcase-frame-name">${esc(selected.name)}</span><div class="showcase-action">${itemAction(selected, false)}</div></div><div class="appearance-wallet"><span>Loop Shards</span><strong>${ctx.user() ? (loading && !wallet() ? '…' : '◇ ' + fmt(wallet()?.balance || 0)) : '◇ 0'}</strong><p>${ctx.user() ? 'Finish daily quizzes and claim your rewards to collect new frames.' : 'Create an account to earn shards through daily play.'}</p>${btn(ctx.user() ? 'rewards' : 'register', ctx.user() ? 'Earn more shards' : 'Create account', 'btn ghost small')}</div><p class="appearance-local-note">Themes, backdrops, cosmetics and your uploaded background are saved with your account.</p></aside><div class="appearance-workspace"><div class="appearance-tabs" role="group" aria-label="Shop sections">${TAB_GROUPS.map((g) => btn('appearance:tab:' + g.id, g.label, tab === g.id ? 'selected' : '', 'aria-pressed="' + (tab === g.id) + '"')).join('')}</div>${error ? `<p class="media-error" role="alert">${esc(error)}</p>` : ''}${status ? `<p class="appearance-status" role="status">${esc(status)}</p>` : ''}${tab === 'frames' ? freezeView() : ''}${tabGroup(
       tab,
     )
       .views.map((id, i) => sectionView(id, i === 0))
@@ -794,7 +797,7 @@ export function createAppearance(ctx) {
         busy = true;
         refreshPage();
         try {
-          const image = await prepareProfilePicture(cropFile, {shared, crop});
+          const image = await prepareProfilePicture(cropFile, {crop});
           await ctx.api('/api/account/picture', {image, manualReview: true});
           clearCrop();
           status =
@@ -820,7 +823,7 @@ export function createAppearance(ctx) {
         busy = true;
         refreshPage();
         try {
-          const image = await prepareProfilePicture(cropFile, {shared, crop}),
+          const image = await prepareProfilePicture(cropFile, {crop}),
             result = await ctx.api('/api/account/picture', {image});
           setUserPatch({
             hasPicture: true,
@@ -830,13 +833,12 @@ export function createAppearance(ctx) {
             pictureVersion: Date.now(),
           });
           clearCrop();
-          status = !shared
-            ? 'Profile picture saved to your account. Only you can see it.'
-            : result.pictureStatus === 'approved'
+          status =
+            result.pictureStatus === 'approved'
               ? 'Profile picture saved. Your friends can see it now.'
               : 'Profile picture saved. Only you can see it until it has been reviewed.';
         } catch (cause) {
-          if (shared && /blocked by the safety filter/i.test(cause.message)) cropBlocked = true;
+          if (/blocked by the safety filter/i.test(cause.message)) cropBlocked = true;
           throw cause;
         } finally {
           busy = false;
@@ -926,7 +928,7 @@ export function createAppearance(ctx) {
         if (uploadUrl) URL.revokeObjectURL(uploadUrl);
         uploadUrl = '';
         upload = null;
-        const synced = shared && ctx.user() && prefs.bgImageAt;
+        const synced = ctx.user() && prefs.bgImageAt;
         setPreferences({background: prefs.background === 'custom' ? 'none' : prefs.background, bgImageAt: 0});
         if (synced) await ctx.api('/api/appearance/background', {image: null});
         status = synced
@@ -995,7 +997,7 @@ export function createAppearance(ctx) {
           uploadUrl = URL.createObjectURL(upload.blob);
           apply();
           status = 'Your background is saved on this device.';
-          if (shared && ctx.user()) {
+          if (ctx.user()) {
             try {
               await pushBackground();
               status = 'Your background is saved with your account.';

@@ -11,7 +11,7 @@ genres and keywords. ToonLoop covers Western animated series and films and is bu
 
 - **Infinity:** endless rounds in six categories, including Zoom, worth up to 130,000 points. The hosted Infinity leaderboard restarted on 5 December 2026 with server-scored rounds. Correct answers extend your streak across rounds. A wrong answer or skip resets it. For Characters, naming all four earns one streak point. Account records use the default pool and are saved on the server. Guest records stay on the device.
 - **Category loop:** endless rounds of a single category.
-- **Daily quiz:** the same questions for signed-in players on each server, one attempt per account, on the leaderboard. From 5 December 2026 it includes Zoom as a sixth category (up to 130,000 points). The server only sends what has been unlocked, so answers and full images can't be read from the page. Resets at midnight UTC on both backends. The account streak counts consecutive Daily completions. The local server also offers device-only guest practice.
+- **Daily quiz:** the same questions for signed-in players for every signed-in player, one attempt per account, on the leaderboard. From 5 December 2026 it includes Zoom as a sixth category (up to 130,000 points). The server only sends what has been unlocked, so answers and full images can't be read from the page. Resets at midnight UTC. The account streak counts consecutive Daily completions.
 - **Archive:** replay earlier daily quizzes (from 1 December 2026) with the questions everyone got that day.
   Practice only: no leaderboard, shards or streak.
 - **Ranked Duels:** challenge an accepted friend or join quick match. Both players get five identical questions with 30 seconds each. Scores and Elo ratings are calculated on the server.
@@ -62,25 +62,17 @@ endorsed or certified by TMDB.
   `cloud/`) for accounts, the daily quiz, leaderboards, friends, rewards, rooms and the archive.
   Setup: [supabase/README.md](supabase/README.md). Deploy it with the **Deploy ToonLoop Supabase function**
   workflow after changing `cloud/`, `supabase/` or the pool.
-- **Local server (optional):** `server.py` runs everything locally with SQLite instead of Supabase.
 
 ## Run locally
 
-```bash
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-python -m pip install -r requirements.txt
-python server.py                                    # http://localhost:8097
-```
-
-For Daily reminders, set `TOONLOOP_VAPID_PUBLIC_KEY` and `TOONLOOP_VAPID_PRIVATE_KEY` before starting the server.
-Use the unpadded base64url P-256 keys produced by the Web Push library. The local server checks for pending
-notifications every 15 minutes while it is running.
+Serve the folder with any static file server, for example `npx serve .`. The page talks to the Supabase project in
+`assets/runtime-config.js`; signing in only works from origins listed in the Edge Function secret
+`TOONLOOP_ALLOWED_ORIGINS`.
 
 ## Checks
 
 ```bash
 node --test tests/*.test.js
-python -m unittest discover -s tests -p 'test_*.py'
 ```
 
 After changing any `.js` or `.css` file, run `node scripts/stamp_assets.mjs`: it gives every script and stylesheet a

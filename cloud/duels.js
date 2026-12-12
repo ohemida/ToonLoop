@@ -3,7 +3,7 @@ import {maskGame} from './mask.js';
 import {answerRoom, check, dailyAction} from './engine.js';
 import {transaction} from './store.js';
 
-export const QUESTION_TIME = 30_000;
+const QUESTION_TIME = 30_000;
 // Time per question. Quick match only pairs players who picked the same setting.
 export const DUEL_TIMES = {quick: 30_000, bullet: 60_000, long: 180_000};
 const timeOf = (match) => DUEL_TIMES[match?.time] || QUESTION_TIME;
@@ -20,7 +20,7 @@ const emptyRating = () => ({rating: 1000, played: 0, wins: 0, draws: 0});
 const blocking = (match) => ['invite', 'playing'].includes(match?.phase);
 const score = (games) => games.reduce((sum, game) => sum + (game.scores[0] || 0), 0);
 
-export function changeRating(a, b, result) {
+function changeRating(a, b, result) {
   const expected = 1 / (1 + 10 ** ((b.rating - a.rating) / 400));
   const delta = Math.round(32 * (result - expected));
   return [a, b].map((r, i) => ({

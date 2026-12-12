@@ -7,13 +7,12 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-test('Pages build is static, runnable without Python and excludes private media', () => {
+test('Pages build is static and excludes private media', () => {
   const temp = mkdtempSync(path.join(os.tmpdir(), 'toonloop-pages-'));
   const output = path.join(temp, 'site');
   try {
     execFileSync(process.execPath, [path.join(root, 'scripts/build_pages.mjs'), output], {cwd: root, stdio: 'pipe'});
     const status = JSON.parse(readFileSync(path.join(output, 'BUILD_STATUS.json'), 'utf8'));
-    assert.equal(status.pythonRuntimeRequired, false);
     assert.equal(status.requiresSupabaseFunctionDeployment, true);
     assert.ok(existsSync(path.join(output, '.nojekyll')));
     assert.ok(existsSync(path.join(output, 'index.html')));

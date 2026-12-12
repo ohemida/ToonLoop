@@ -1,7 +1,7 @@
 import {LOOP_CATEGORIES, sessionCategories} from '../core.js';
 
 export const dailyResultPrefix = (day) => 'daily-result:' + day + ':';
-export const MIN_DAILY_PLAYERS = 5;
+const MIN_DAILY_PLAYERS = 5;
 const guessBuckets = [3, 8, 13, 18, 22];
 const percent = (count, total) => Math.round((100 * count) / total);
 

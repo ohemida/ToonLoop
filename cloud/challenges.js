@@ -5,7 +5,7 @@ import {answerRoom, check, dailyAction} from './engine.js';
 import {transaction} from './store.js';
 
 export const HARDCORE_TIME = 15_000;
-export const HARDCORE_BADGE_SCORE = 30000;
+const HARDCORE_BADGE_SCORE = 30000;
 const scoreTotal = (questions) => questions.reduce((sum, game) => sum + (game.scores[0] || 0), 0);
 const completed = (run) => run.step === CATEGORIES.length;
 // Every question answered: either past the last step or reviewing the last answer.

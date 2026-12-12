@@ -16,7 +16,7 @@ import achievementCatalogue from './assets/achievement-catalogue.json' with {typ
 import {createCloudRuntime} from './assets/cloud-runtime.js';
 import {readRoute, routeHash} from './assets/navigation.js';
 import {privacyGate} from './assets/privacy-choice.js';
-import {createPolicies, POLICY_PAGES} from './assets/policies.js';
+import {createPolicies, POLICY_PAGES, POLICY_VERSION} from './assets/policies.js';
 import {createBugReport, CATEGORIES as BUG_CATEGORIES} from './assets/bug-report.js';
 import {createAppearance} from './assets/appearance.js';
 import {createStatistics, captureRound, recordActivity, snapshotRound} from './assets/statistics.js';
@@ -64,14 +64,7 @@ import {
   sessionMax,
   COVER_BLUR,
 } from './core.js';
-import {
-  readState,
-  writeState,
-  setStateScope,
-  loadPack,
-  savePack,
-  validatePack,
-} from './storage.js';
+import {readState, writeState, setStateScope, loadPack, savePack, validatePack} from './storage.js';
 const authReturn = cleanAuthReturn(location.href);
 if (authReturn.changed) history.replaceState(history.state, '', authReturn.url);
 initLanguage();
@@ -83,16 +76,14 @@ try {
   document.documentElement.classList.toggle('anidle-symbols', localStorage.getItem(symbolsKey) === '1');
 } catch {}
 await privacyGate();
-const cloudMode = runtimeConfig.mode === 'supabase';
-const cloud = cloudMode ? createCloudRuntime(runtimeConfig) : null;
+const cloud = createCloudRuntime(runtimeConfig);
 let recoveryReturn = false,
   recoveryError = '';
-if (cloud)
-  try {
-    recoveryReturn = (await cloud.start(authReturn.code)).recovery;
-  } catch (error) {
-    recoveryError = error.message;
-  }
+try {
+  recoveryReturn = (await cloud.start(authReturn.code)).recovery;
+} catch (error) {
+  recoveryError = error.message;
+}
 const app = document.querySelector('#app'),
   dialog = document.querySelector('#dialog');
 const esc = (v) =>
@@ -100,8 +91,7 @@ const esc = (v) =>
     /[&<>"']/g,
     (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c],
   );
-const titleMarkup = (a) =>
-  `<span class="anime-title">${esc(a.englishTitle || a.alternativeTitle || a.title)}</span>`;
+const titleMarkup = (a) => `<span class="anime-title">${esc(a.englishTitle || a.alternativeTitle || a.title)}</span>`;
 const CATEGORY_ICONS = {
   zoom: '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5M8 10h4m-2-2v4"/>',
   screenshot:
@@ -137,29 +127,7 @@ function requestHint(job) {
   const key = JSON.stringify(spec);
   if (hintRequests.has(key)) return hintRequests.get(key);
   const task = (async () => {
-    const response = cloudMode
-      ? await communityAPI('/api/hints', spec)
-      : await fetch('/api/hints', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify(spec),
-        });
-    if (cloudMode) return response;
-    if (!response.ok) {
-      if ([404, 405, 501].includes(response.status)) {
-        const error = new Error(
-          'This server is outdated and cannot prepare hints. Restart it from the ToonLoop folder with python3 server.py, then reload this page.',
-        );
-        error.outdated = true;
-        throw error;
-      }
-      const detail = await response.json().catch(() => null);
-      throw new Error(
-        detail?.error ||
-          'The media source could not be loaded. Retry the hint, or check its source in the media library.',
-      );
-    }
-    return await response.json();
+    return communityAPI('/api/hints', spec);
   })();
   hintRequests.set(key, task);
   task.catch(() => {
@@ -169,7 +137,7 @@ function requestHint(job) {
   return task;
 }
 // Static hosts (GitHub Pages) have no ffmpeg backend: blur in the browser instead.
-const clientHints = cloudMode && runtimeConfig.videoHintsEnabled !== true;
+const clientHints = runtimeConfig.videoHintsEnabled !== true;
 function hintError(element, job, message) {
   const layout = element.closest('.video-hint-layout') || element.parentElement;
   if (!layout) return;
@@ -252,21 +220,6 @@ async function prepareHints() {
         element.closest('.media-player')?.querySelector('.hint-processing')?.remove();
         const windowNote = layout.querySelector('.video-window-note');
         if (windowNote) windowNote.textContent = 'Video hint unavailable. Full audio is still available.';
-        // One full-width message for both failed resources; never squeeze errors into a cover.
-        if (error.outdated) {
-          if (layout.querySelector('.hint-server-error')) return;
-          layout.querySelectorAll('.hint-error').forEach((note) => note.remove());
-          const note = document.createElement('div');
-          note.className = 'media-error hint-error hint-server-error';
-          note.setAttribute('role', 'alert');
-          const title = document.createElement('strong');
-          title.textContent = 'Restart the local server';
-          const text = document.createElement('p');
-          text.textContent = error.message;
-          note.append(title, text);
-          layout.prepend(note);
-          return;
-        }
         const note = document.createElement('div');
         note.className = 'media-error hint-error';
         note.setAttribute('role', 'status');
@@ -288,8 +241,6 @@ async function prepareHints() {
   );
 }
 
-let authProvider = cloudMode ? 'supabase' : 'local',
-  supabaseEnabled = cloudMode;
 const utcDay = () => new Date().toISOString().slice(0, 10);
 let streaks = null;
 let streakRequest = 0;
@@ -385,20 +336,8 @@ async function communityAPI(path, data) {
   registerMasked(payload);
   return payload;
 }
-async function requestAPI(path, data) {
-  if (cloudMode) return cloud.api(path, data);
-  const response = await fetch(path, {
-    method: data === undefined ? 'GET' : 'POST',
-    credentials: 'same-origin',
-    headers: data === undefined ? {} : {'Content-Type': 'application/json'},
-    body: data === undefined ? undefined : JSON.stringify(data),
-  });
-  const payload = await response.json().catch(() => null);
-  if (!response.ok)
-    throw new Error(
-      payload?.error || 'Accounts need the current ToonLoop server. Restart python3 server.py and use its printed URL.',
-    );
-  return payload;
+function requestAPI(path, data) {
+  return cloud.api(path, data);
 }
 function authDialog(mode = 'login') {
   if (mode === 'forgot' || mode === 'reset') {
@@ -408,10 +347,9 @@ function authDialog(mode = 'login') {
     dialog.querySelector('input')?.focus();
     return;
   }
-  const register = mode === 'register',
-    cloud = authProvider === 'supabase';
-  dialog.innerHTML = `<div class="dialog-head"><div><span class="mode-label">${cloud ? 'Supabase account' : 'Local account'}</span><h2 id="dialog-title">${register ? t('account.create.title') : t('account.welcome')}</h2></div>${button('close-dialog', '×', '', 'aria-label="Close dialog"')}</div>${supabaseEnabled && !cloudMode ? `<div class="segmented account-providers" role="group" aria-label="Account provider">${button('auth-provider:supabase', 'Supabase account', cloud ? 'selected' : '')}${button('auth-provider:local', 'Existing local account', !cloud ? 'selected' : '')}</div>` : ''}<p class="subtle">${register ? 'Accounts are for adults aged 18 or over. Choose a public username. Your submitted scores will appear on the community leaderboard.' : t('auth.signin')}</p><form data-community-form="${mode}" class="account-form">${!cloud || register ? `<div class="field"><label for="account-username">${t('name')}</label><input id="account-username" name="username" autocomplete="username" minlength="3" maxlength="24" required placeholder="Your cartoon alias"></div>` : ''}${cloud ? `<div class="field"><label for="account-email">${t('email')}</label><input id="account-email" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"></div>` : ''}<div class="field"><label for="account-password">${t('password')}</label><input id="account-password" name="password" type="password" autocomplete="${register ? 'new-password' : 'current-password'}" minlength="12" maxlength="128" required placeholder="At least 12 characters"></div>${register ? '<div class="field"><label for="account-confirm">Confirm password</label><input id="account-confirm" name="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div><label class="delete-confirm"><input type="checkbox" name="adult" required> I am 18 years or older.</label><label class="delete-confirm"><input type="checkbox" name="privacy" required> I have read the <a href="#privacy" data-action="privacy">privacy policy</a> and accept the <a href="#terms" data-action="terms">terms of use</a>.</label>' : ''}<p class="account-error" role="alert" hidden></p><p class="account-message" role="status" hidden></p><button class="btn full" type="submit">${register ? 'Create account' : 'Sign in'}</button></form><div class="account-switch">${register ? 'Already have an account?' : 'New to ToonLoop?'} ${button(register ? 'login' : 'register', register ? 'Sign in' : 'Create account', 'text-button')}</div><p class="subtle account-note">${cloudMode ? 'Your quiz progress and custom media stay in this browser. Your account, submitted scores, friends, rewards and rooms use Supabase.' : 'Solo progress stays on this browser.'} ${cloud ? 'Supabase stores your email and handles password authentication and email confirmation. Existing local accounts remain separate; they are not automatically migrated.' : 'No email is collected for local accounts; password recovery is not available.'} Read our <a href="#privacy" data-action="privacy">Privacy policy</a>, <a href="#cookies" data-action="cookies">Cookies & storage</a>, and <a href="#terms" data-action="terms">Terms of use</a> before creating an account. Contact <a href="mailto:dailytoonloop@gmail.com">dailytoonloop@gmail.com</a>.</p>`;
-  if (cloudMode && !register)
+  const register = mode === 'register';
+  dialog.innerHTML = `<div class="dialog-head"><div><span class="mode-label">Supabase account</span><h2 id="dialog-title">${register ? t('account.create.title') : t('account.welcome')}</h2></div>${button('close-dialog', '×', '', 'aria-label="Close dialog"')}</div><p class="subtle">${register ? 'Accounts are for adults aged 18 or over. Choose a public username. Your submitted scores will appear on the community leaderboard.' : t('auth.signin')}</p><form data-community-form="${mode}" class="account-form">${register ? `<div class="field"><label for="account-username">${t('name')}</label><input id="account-username" name="username" autocomplete="username" minlength="3" maxlength="24" required placeholder="Your cartoon alias"></div>` : ''}<div class="field"><label for="account-email">${t('email')}</label><input id="account-email" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"></div><div class="field"><label for="account-password">${t('password')}</label><input id="account-password" name="password" type="password" autocomplete="${register ? 'new-password' : 'current-password'}" minlength="12" maxlength="128" required placeholder="At least 12 characters"></div>${register ? '<div class="field"><label for="account-confirm">Confirm password</label><input id="account-confirm" name="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div><label class="delete-confirm"><input type="checkbox" name="adult" required> I am 18 years or older.</label><label class="delete-confirm"><input type="checkbox" name="privacy" required> I have read the <a href="#privacy" data-action="privacy">privacy policy</a> and accept the <a href="#terms" data-action="terms">terms of use</a>.</label>' : ''}<p class="account-error" role="alert" hidden></p><p class="account-message" role="status" hidden></p><button class="btn full" type="submit">${register ? 'Create account' : 'Sign in'}</button></form><div class="account-switch">${register ? 'Already have an account?' : 'New to ToonLoop?'} ${button(register ? 'login' : 'register', register ? 'Sign in' : 'Create account', 'text-button')}</div><p class="subtle account-note">Your quiz progress and custom media stay in this browser. Your account, submitted scores, friends, rewards and rooms use Supabase. Supabase stores your email and handles password authentication and email confirmation. Read our <a href="#privacy" data-action="privacy">Privacy policy</a>, <a href="#cookies" data-action="cookies">Cookies & storage</a>, and <a href="#terms" data-action="terms">Terms of use</a> before creating an account. Contact <a href="mailto:dailytoonloop@gmail.com">dailytoonloop@gmail.com</a>.</p>`;
+  if (!register)
     dialog
       .querySelector('.account-switch')
       .insertAdjacentHTML(
@@ -424,7 +362,7 @@ function authDialog(mode = 'login') {
 function ownProfileUrl() {
   const u = shownUser();
   if (!u?.hasPicture) return null;
-  return cloudMode ? u.pictureUrl : '/api/account/picture?v=' + (u.pictureVersion || 0);
+  return u.pictureUrl;
 }
 function ownLook() {
   const user = shownUser(),
@@ -446,10 +384,10 @@ let accountCache = (() => {
   accountCacheText = '',
   adoptedLook = null;
 function shownUser() {
-  return currentUser || (cloudMode && !accountChecked && cloud?.signedIn ? accountCache?.user || null : null);
+  return currentUser || (!accountChecked && cloud.signedIn ? accountCache?.user || null : null);
 }
 function rememberAccount() {
-  if (!cloudMode || !accountChecked) return;
+  if (!accountChecked) return;
   try {
     if (!currentUser) {
       if (accountCache) {
@@ -492,7 +430,7 @@ function shortcutHelp() {
 function accountView() {
   if (!currentUser)
     return `<section class="community-intro"><img class="community-logo" src="assets/mark.svg" alt="ToonLoop original logo"><h1>${t('hub.start.account')}</h1><p>${t('hub.account.copy')}</p><div class="hero-actions">${button('register', 'Create account')}${button('login', 'Sign in', 'btn ghost')}</div></section>${languageSettings()}`;
-  return `<section class="community-intro account-intro${bannerClass(ownLook())}"><span class="mode-label">${t('account.yours')}</span><h1>${nameMarkup(currentUser.username, ownLook(), esc)}</h1><p class="subtle">${currentUser.provider === 'supabase' ? `Loop account · Also signs you in to <a href="https://ohemida.github.io/AniLoop/">AniLoop</a> and <a href="https://ohemida.github.io/GameLoop/">GameLoop</a>` : 'Local account · Stored on this ToonLoop server'}</p><p class="profile-infinity-streak">${t('infinity.best')} <strong>${fmt(infinityBest())}</strong></p></section><div class="account-customize">${appearance.accountSections()}</div>${languageSettings()}${reminders.view()}${achievementsView()}<section class="panel account-settings"><h2>${t('account')}</h2><p class="subtle">${t('account.public')} Your password is never stored in plain text. ${cloudMode ? 'Quiz progress and custom media stay on this browser.' : 'Solo games and custom media stay on this browser; room progress is shared on the server.'}</p><div class="hero-actions">${button('export-account', 'Download my account data', 'btn ghost small')}${button('logout', 'Sign out', 'btn ghost small')}</div></section><section class="panel account-danger"><h2>${t('account.delete')}</h2><p class="subtle">Permanently removes your account, sessions, and all your leaderboard entries. Your local game progress remains on this device.</p><form data-community-form="delete" class="account-form"><div class="field"><label for="delete-password">${t('account.current.password')}</label><input id="delete-password" name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></div><label class="delete-confirm"><input type="checkbox" name="confirm" required> I want to permanently delete my account and scores.</label><p class="account-error" role="alert" hidden></p><button class="btn ghost" type="submit">Delete my account</button></form></section>`;
+  return `<section class="community-intro account-intro${bannerClass(ownLook())}"><span class="mode-label">${t('account.yours')}</span><h1>${nameMarkup(currentUser.username, ownLook(), esc)}</h1><p class="subtle">Loop account · Also signs you in to <a href="https://ohemida.github.io/AniLoop/">AniLoop</a> and <a href="https://ohemida.github.io/GameLoop/">GameLoop</a></p><p class="profile-infinity-streak">${t('infinity.best')} <strong>${fmt(infinityBest())}</strong></p></section><div class="account-customize">${appearance.accountSections()}</div>${languageSettings()}${reminders.view()}${achievementsView()}<section class="panel account-settings"><h2>${t('account')}</h2><p class="subtle">${t('account.public')} Your password is never stored in plain text. Quiz progress and custom media stay on this browser.</p><div class="hero-actions">${button('export-account', 'Download my account data', 'btn ghost small')}${button('logout', 'Sign out', 'btn ghost small')}</div></section><section class="panel account-danger"><h2>${t('account.delete')}</h2><p class="subtle">Permanently removes your account, sessions, and all your leaderboard entries. Your local game progress remains on this device.</p><form data-community-form="delete" class="account-form"><div class="field"><label for="delete-password">${t('account.current.password')}</label><input id="delete-password" name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></div><label class="delete-confirm"><input type="checkbox" name="confirm" required> I want to permanently delete my account and scores.</label><p class="account-error" role="alert" hidden></p><button class="btn ghost" type="submit">Delete my account</button></form></section>`;
 }
 function currentShare() {
   const s = session();
@@ -551,20 +489,8 @@ function scoreButton() {
   if (isLoop() || isArchive() || testMode) return '';
   const finished = completedCount(session()) === sessionCategories(session()).length;
   if (remoteDaily()) return finished ? '<span class="reward-claimed">✓ Saved to the leaderboard</span>' : '';
-  if (cloudMode)
-    return remoteInfinity() && finished && session().ranked
-      ? `<span class="reward-claimed">✓ ${t('infinity.score.saved')}</span>`
-      : '';
-  if (remoteInfinity() && !session().games.zoom) return '';
-  if (state.mode === 'daily') return '';
-  const submitted = currentUser && session().submittedBy?.includes(currentUser.id);
-  return finished
-    ? button(
-        'submit-score',
-        submitted ? 'Score submitted' : 'Submit to leaderboard',
-        'btn secondary',
-        submitted ? 'disabled' : '',
-      )
+  return remoteInfinity() && finished && session().ranked
+    ? `<span class="reward-claimed">✓ ${t('infinity.score.saved')}</span>`
     : '';
 }
 function leaderboardView() {
@@ -580,7 +506,7 @@ function leaderboardView() {
   const seg = (prefix, items, current, label) =>
     `<div class="segmented" role="group" aria-label="${label}">${items.map(([id, text]) => button(prefix + id, text, current === id ? 'selected' : '', 'aria-pressed="' + (current === id) + '"')).join('')}</div>`;
   const you = (e) => e.isSelf || e.userId === currentUser?.id,
-    pic = (e) => (cloudMode && you(e) ? ownProfileUrl() || e.pictureUrl : e.pictureUrl);
+    pic = (e) => (you(e) ? ownProfileUrl() || e.pictureUrl : e.pictureUrl);
   const podiumCard = (e, place) =>
     `<article class="podium-card place-${place} ${you(e) ? 'is-you' : ''}${bannerClass(e)}"><span class="podium-medal" aria-label="Rank ${place}">${place}</span>${avatarMarkup(e.username, pic(e), esc, e.frame)}<h3 class="player-name-wrap">${nameMarkup(e.username, e, esc)}${you(e) ? '<span class="you-label">You</span>' : ''}</h3><strong>${fmt(e.score)}</strong><small>${fmt(e.rounds)} ${duel ? (e.rounds === 1 ? 'duel' : 'duels') : e.rounds === 1 ? 'round' : 'rounds'}</small></article>`;
   const row = (e) =>
@@ -656,26 +582,6 @@ async function loadLeaderboard() {
     }
   }
 }
-async function publishScore() {
-  if (testMode) return; // admin test rounds never reach the leaderboard
-  if (!currentUser) {
-    authDialog();
-    return;
-  }
-  if (completedCount(session()) !== sessionCategories(session()).length) {
-    toast('Complete every category first.');
-    return;
-  }
-  if (session().submittedBy?.includes(currentUser.id)) return;
-  const round = session(),
-    userId = currentUser.id;
-  const result = await communityAPI('/api/scores', {round});
-  (round.submittedBy ??= []).push(userId);
-  persist();
-  render();
-  toast('Score submitted: ' + fmt(result.score) + ' points.');
-  if (view === 'leaderboard') loadLeaderboard();
-}
 async function submitCommunity(form) {
   const data = new FormData(form),
     mode = form.dataset.communityForm,
@@ -683,7 +589,7 @@ async function submitCommunity(form) {
     submit = form.querySelector('[type="submit"]');
   error.hidden = true;
   submit.disabled = true;
-  if (cloudMode && (mode === 'forgot' || mode === 'reset')) {
+  if (mode === 'forgot' || mode === 'reset') {
     try {
       if (mode === 'forgot') {
         await cloud.requestPasswordReset(String(data.get('email') || '').trim());
@@ -706,17 +612,14 @@ async function submitCommunity(form) {
     return;
   }
   try {
-    if (cloudMode && currentUser && ['login', 'register'].includes(mode))
-      await communityAPI('/api/account/save', {state});
+    if (currentUser && ['login', 'register'].includes(mode)) await communityAPI('/api/account/save', {state});
     if (mode === 'delete') {
       await communityAPI('/api/account/delete', {password: data.get('password')});
       await reminders.clear().catch(() => {});
       currentUser = null;
-      if (cloudMode) {
-        setStateScope(null);
-        state = readState();
-        ensureSessions();
-      }
+      setStateScope(null);
+      state = readState();
+      ensureSessions();
       social.clear();
       friends.clear();
       cloudDaily.clear();
@@ -732,13 +635,13 @@ async function submitCommunity(form) {
     if (mode === 'register' && (!data.get('adult') || !data.get('privacy')))
       throw new Error('Please confirm your age and the privacy policy.');
     const result = await communityAPI('/api/' + mode, {
-      provider: cloudMode ? 'supabase' : authProvider,
+      provider: 'supabase',
       username: data.get('username'),
       email: data.get('email'),
       password: data.get('password'),
-      ...(mode === 'register' || cloudMode
-        ? {adultConfirmed: true, privacyAcknowledged: true, noticeVersion: '2026-11-24.5'}
-        : {}),
+      adultConfirmed: true,
+      privacyAcknowledged: true,
+      noticeVersion: POLICY_VERSION,
     });
     if (result.requiresConfirmation) {
       authDialog('login');
@@ -752,14 +655,8 @@ async function submitCommunity(form) {
     const previousUser = currentUser;
     currentUser = result.user;
     cloudInfinity.clear();
-    if (cloudMode) await switchStateForUser(currentUser, previousUser);
-    else if (remoteDaily()) await cloudDaily.load();
-    await Promise.all([
-      social.refresh(),
-      refreshStreaks(),
-      refreshAchievements(),
-      reminders.refresh(),
-    ]);
+    await switchStateForUser(currentUser, previousUser);
+    await Promise.all([social.refresh(), refreshStreaks(), refreshAchievements(), reminders.refresh()]);
     dialog.close();
     render();
     if (view === 'friends') await friends.load();
@@ -796,7 +693,7 @@ let starter,
   selected = null,
   toastTimer;
 const packKey = () => pack.key || 'custom';
-const remoteDaily = () => (cloudMode || !!currentUser) && !social.active && state.mode === 'daily';
+const remoteDaily = () => !social.active && state.mode === 'daily';
 const localInfinityStarted = () =>
   Object.values(state.infinity?.games || {}).some(
     (game) => game.scores?.length || game.guesses?.length || game.hints?.length,
@@ -842,16 +739,15 @@ const isArchive = () => !social.active && state.mode === 'archive' && !!state.pa
 // Archive (past daily quizzes): on the live site the server picks them from the default pool.
 const ids = () =>
   duelUI.active() ||
-        challengeUI.active() ||
-        social.active ||
-        remoteDaily() ||
-        remoteInfinity() ||
-        (isArchive() && state.pastDay.session.packKey === starter.key)
-      ? starter.anime
-      : pack.anime;
+  challengeUI.active() ||
+  social.active ||
+  remoteDaily() ||
+  remoteInfinity() ||
+  (isArchive() && state.pastDay.session.packKey === starter.key)
+    ? starter.anime
+    : pack.anime;
 function animeLookup(entries) {
-  const source =
-    entries === starter?.anime ? starter : entries === pack?.anime ? pack : entries;
+  const source = entries === starter?.anime ? starter : entries === pack?.anime ? pack : entries;
   return catalogIndex(source).byId;
 }
 // Ranked questions (hosted Daily, packs, Hardcore, Duels) arrive masked until answered: the server sends a
@@ -869,7 +765,8 @@ function retryMediaImage(img) {
   const src = img.getAttribute('src') || '';
   if (!mediaBase.endsWith('-media') || !src.startsWith(mediaBase + '/media/') || img.dataset.mediaRetry) return false;
   img.dataset.mediaRetry = '1';
-  img.src = String(runtimeConfig.functionUrl || mediaBase.slice(0, -6)).replace(/\/$/, '') + src.slice(mediaBase.length);
+  img.src =
+    String(runtimeConfig.functionUrl || mediaBase.slice(0, -6)).replace(/\/$/, '') + src.slice(mediaBase.length);
   return true;
 }
 function withMediaBase(value) {
@@ -950,8 +847,8 @@ const session = () =>
         : isArchive()
           ? state.pastDay.session
           : remoteInfinity()
-              ? cloudInfinity.session || cloudInfinity.placeholder
-              : state.infinity;
+            ? cloudInfinity.session || cloudInfinity.placeholder
+            : state.infinity;
 function toast(message) {
   const el = document.querySelector('#toast');
   el.textContent = message;
@@ -965,7 +862,7 @@ function persist() {
   try {
     state.savedAt = Date.now();
     writeState(state);
-    if (cloudMode && currentUser) {
+    if (currentUser) {
       clearTimeout(cloudSaveTimer);
       cloudSaveTimer = setTimeout(() => communityAPI('/api/account/save', {state}).catch(() => {}), 1200);
     }
@@ -974,7 +871,6 @@ function persist() {
   }
 }
 async function switchStateForUser(user, previous = currentUser) {
-  if (!cloudMode) return;
   const wantDaily = remoteDaily();
   clearTimeout(cloudSaveTimer);
   setStateScope(user?.id || null);
@@ -1079,7 +975,9 @@ function questionCharacter(g, index, roundIndex = g.index) {
   const a = anime(g.questions[roundIndex][index]),
     ref = g.characterRefs?.[roundIndex]?.[index],
     c = a.characters?.find((c) => c.id === ref);
-  return c ? {...a, character: c.name, characterAliases: c.aliases, characterImage: c.image, characterWorks: c.works} : a;
+  return c
+    ? {...a, character: c.name, characterAliases: c.aliases, characterImage: c.image, characterWorks: c.works}
+    : a;
 }
 function categorySummary(g) {
   const total = g.scores.reduce((a, b) => a + b, 0);
@@ -1331,13 +1229,13 @@ function modeToolbar() {
   ];
   const loopCat = cat(selected || state.loopCategory);
   const extra = dailyView
-      ? button(
-          'archive',
-          '🗓 ' + t('archive'),
-          'toolbar-chip' + (view === 'archive' ? ' selected' : ''),
-          'title="Play past daily quizzes"',
-        )
-      : '';
+    ? button(
+        'archive',
+        '🗓 ' + t('archive'),
+        'toolbar-chip' + (view === 'archive' ? ' selected' : ''),
+        'title="Play past daily quizzes"',
+      )
+    : '';
   const info =
     view === 'archive'
       ? 'Practice · not on the leaderboard'
@@ -1350,7 +1248,7 @@ function modeToolbar() {
           : isArchive()
             ? `${esc(prettyDay(state.pastDay.day))} · ${state.pastDay.original === false ? 'rebuilt questions' : 'practice, not on the leaderboard'}`
             : `${testDaily ? '<strong>Test Daily</strong> · random questions, not scored' : `${(cloudDaily.day || utcDay()) + ' (UTC)'} · <span id="countdown"></span>`}${
-                cloudMode && currentUser?.isAdmin
+                currentUser?.isAdmin
                   ? ` · ${button('daily-test', testDaily ? 'Back to real Daily' : 'Test Daily (admin)', 'link-button')}${testDaily ? ' · ' + button('daily-test-new', 'New test', 'link-button') : ''}`
                   : ''
               }`;
@@ -1361,7 +1259,9 @@ function modeToolbar() {
           'admin-test-mode',
           testMode ? '✓ Test mode · not saved' : 'Test mode (admin)',
           'toolbar-chip' + (testMode ? ' selected test-mode-chip' : ''),
-          'aria-pressed="' + !!testMode + '" title="Play without saving: no statistics, streaks, achievements, cloud copy or leaderboard. Turning it off restores your real progress."',
+          'aria-pressed="' +
+            !!testMode +
+            '" title="Play without saving: no statistics, streaks, achievements, cloud copy or leaderboard. Turning it off restores your real progress."',
         )
       : '';
   return `<div class="toolbar"><div class="segmented" role="group" aria-label="Game mode">${modes.map(([id, label, on]) => button(id, label, on ? 'selected' : '', 'aria-pressed="' + on + '"')).join('')}</div><span class="round-label">${extra}${testChip}<span>${info}</span></span></div>`;
@@ -1463,7 +1363,7 @@ const validPastDay = (p) =>
   !!p &&
   /^\d{4}-\d{2}-\d{2}$/.test(p.day || '') &&
   p.session?.version === 2 &&
-  sessionAnimeKnown(p.session, cloudMode ? starter.anime : pack.anime);
+  sessionAnimeKnown(p.session, starter.anime);
 function prettyDay(day) {
   const [y, m, d] = String(day).split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(getLanguage(), {month: 'short', day: 'numeric'});
@@ -1686,7 +1586,9 @@ function musicView(g) {
     stage = images[0]
       ? `<div class="image-round artwork-round"><img class="image-round-main" ${fastSrc(images[0], 1280, esc)} decoding="async" alt="Mystery poster">${open && images[1] ? `<img class="image-round-extra" ${fastSrc(images[1], 1280, esc)} decoding="async" alt="Second poster clue">` : ''}${cover ? `<figure class="image-round-cover"><img ${fastSrc(cover, 300, esc)} style="${submitted || a.masked ? '' : 'filter:blur(7px)'}" alt="Blurred poster clue"><figcaption>Poster clue</figcaption></figure>` : ''}</div>`
       : `<p class="media-error">${t('game.track.none')}</p>`;
-    clue = hasHint ? hintLabel('Poster clue', 'Used', 'used') : hintLabel('Poster clue', submitted ? 'Not used' : 'Costs 2,500');
+    clue = hasHint
+      ? hintLabel('Poster clue', 'Used', 'used')
+      : hintLabel('Poster clue', submitted ? 'Not used' : 'Costs 2,500');
   } else {
     // Theme songs: a 30-second preview; the clue shows a blurred cover. Song and artist appear after answering.
     const m = a.ending || {};
@@ -1694,7 +1596,9 @@ function musicView(g) {
     stage = m.audio
       ? `<div class="music-round"><audio controls preload="metadata" controlslist="nodownload" src="${esc(m.audio)}" aria-label="Mystery music"></audio>${submitted && m.song ? `<p class="music-credit">♫ ${esc(m.song)}${m.artist ? ` · ${esc(m.artist)}` : ''}</p>` : ''}${cover ? `<figure class="image-round-cover"><img ${fastSrc(cover, 300, esc)} style="${submitted || a.masked ? '' : 'filter:blur(7px)'}" alt="Blurred cover clue"><figcaption>Cover clue</figcaption></figure>` : ''}</div>`
       : `<p class="media-error">${t('game.track.none')}</p>`;
-    clue = hasHint ? hintLabel('Cover clue', 'Used', 'used') : hintLabel('Cover clue', submitted ? 'Not used' : 'Costs 2,500');
+    clue = hasHint
+      ? hintLabel('Cover clue', 'Used', 'used')
+      : hintLabel('Cover clue', submitted ? 'Not used' : 'Costs 2,500');
   }
   const hints = hardcore
     ? ''
@@ -1791,13 +1695,25 @@ function reportQuestion() {
   const index = Math.min(g.index, g.questions.length - 1),
     q = g.questions[index],
     entries = (Array.isArray(q) ? q : [q]).map((id) => anime(id)).filter(Boolean),
-    names = selected === 'character' ? entries.map((a, i) => questionCharacter(g, i, index).character || '?') : entries.map(libraryTitle),
-    shown = [...app.querySelectorAll('.game-panel img')].map((img) => img.currentSrc || img.src).filter((src) => src && !src.startsWith('data:')),
+    names =
+      selected === 'character'
+        ? entries.map((a, i) => questionCharacter(g, i, index).character || '?')
+        : entries.map(libraryTitle),
+    shown = [...app.querySelectorAll('.game-panel img')]
+      .map((img) => img.currentSrc || img.src)
+      .filter((src) => src && !src.startsWith('data:')),
     category = selected === ZOOM.id ? CATEGORIES[0].name : cat(selected)?.name || 'General';
   bugReport.report({
     title: `Wrong picture: ${names.join(', ')}`.slice(0, 120),
     category: BUG_CATEGORIES.includes(category) ? category : 'General',
-    steps: [`Mode: ${state.mode}, category: ${category}, question ${index + 1}.`, `Entries: ${entries.map((a) => a.id).join(', ')}`, ...(selected === 'character' ? [`Characters: ${(g.characterRefs?.[index] || []).join(', ')}`] : []), `Pictures: ${shown.slice(0, 6).join(' ')}`].join('\n').slice(0, 3000),
+    steps: [
+      `Mode: ${state.mode}, category: ${category}, question ${index + 1}.`,
+      `Entries: ${entries.map((a) => a.id).join(', ')}`,
+      ...(selected === 'character' ? [`Characters: ${(g.characterRefs?.[index] || []).join(', ')}`] : []),
+      `Pictures: ${shown.slice(0, 6).join(' ')}`,
+    ]
+      .join('\n')
+      .slice(0, 3000),
     expected: 'A picture that belongs to this answer.',
     actual: '',
   });
@@ -1894,7 +1810,7 @@ function render() {
   if (look && look !== adoptedLook) {
     adoptedLook = look;
     appearance.adoptRemote(look, true);
-  } else if (cloudMode && currentUser && !look && adoptedLook !== currentUser.id) {
+  } else if (currentUser && !look && adoptedLook !== currentUser.id) {
     adoptedLook = currentUser.id;
     appearance.pushLocal();
   }
@@ -1931,11 +1847,11 @@ function render() {
                               ? social.view(view)
                               : view === 'leaderboard'
                                 ? leaderboardView()
-                                  : view === 'archive'
-                                    ? archiveView()
-                                    : view === 'account'
-                                      ? accountView()
-                                      : statsView(),
+                                : view === 'archive'
+                                  ? archiveView()
+                                  : view === 'account'
+                                    ? accountView()
+                                    : statsView(),
   );
   updateCountdown();
   prepareHints();
@@ -2128,16 +2044,21 @@ function confirmDialog(title, body, action, label) {
 }
 // Rules per category: the in-game ? shows only the category being played; the Help page shows all of them.
 const CATEGORY_RULES = {
-  "screenshot": "Three questions worth 10,000 points each. Every clue shows another scene and costs 2,500 points. Each question has three real scenes, chosen at random.",
-  "character": "Three questions with four characters each. Earn 2,000 points for each name and 500 for their cartoon, or 250 for another cartoon the character also appears in (marked ½). Partial answers count.",
-  "opening": "Three questions worth 5,000 points each. You see poster art without the title. Its clue (2,500 points) adds a second poster, or a blurred cover when there is none.",
-  "ending": "Three questions worth 5,000 points each. You hear a 30-second piece of the theme song. Its clue (2,500 points) shows a blurred cover.",
-  "anidle": "Earn 10,000 points on guesses 1–3, then lose 500 per guess, including skips. You have 22 guesses, with 500 points available on the last. Cover clue at guess 13, synopsis at 18, most popular character at 22. Green means a match and amber a related tag. Arrows show whether the target year or rating is higher or lower; missing values appear as —. The summary combines everything your guesses revealed.",
-  "zoom": "Three zoomed-in scenes worth 10,000 points each. Each clue zooms out and costs 2,500 points; the third shows the whole scene."
+  screenshot:
+    'Three questions worth 10,000 points each. Every clue shows another scene and costs 2,500 points. Each question has three real scenes, chosen at random.',
+  character:
+    'Three questions with four characters each. Earn 2,000 points for each name and 500 for their cartoon, or 250 for another cartoon the character also appears in (marked ½). Partial answers count.',
+  opening:
+    'Three questions worth 5,000 points each. You see poster art without the title. Its clue (2,500 points) adds a second poster, or a blurred cover when there is none.',
+  ending:
+    'Three questions worth 5,000 points each. You hear a 30-second piece of the theme song. Its clue (2,500 points) shows a blurred cover.',
+  anidle:
+    'Earn 10,000 points on guesses 1–3, then lose 500 per guess, including skips. You have 22 guesses, with 500 points available on the last. Cover clue at guess 13, synopsis at 18, most popular character at 22. Green means a match and amber a related tag. Arrows show whether the target year or rating is higher or lower; missing values appear as —. The summary combines everything your guesses revealed.',
+  zoom: 'Three zoomed-in scenes worth 10,000 points each. Each clue zooms out and costs 2,500 points; the third shows the whole scene.',
 };
 const helpModeText = () =>
   state.mode === 'daily'
-    ? (cloudMode ? 'The Daily is the same for everyone and resets at midnight UTC. You get one attempt, and the server checks every answer.' : 'The Daily resets at midnight UTC. Sign in for one server-checked attempt a day, a leaderboard score and a Daily streak.')
+    ? 'The Daily is the same for everyone and resets at midnight UTC. You get one attempt, and the server checks every answer.'
     : state.mode === 'loop'
       ? 'Category loop: three questions of this category per round (one cartoon in Toondle). Each category keeps its own round counter, best score and average.'
       : 'Infinity rounds have six categories worth up to 130,000 points. Play them in any order; finishing all six unlocks the next round. Giving up scores zero for the current question.';
@@ -2150,12 +2071,16 @@ function help(category = null) {
   const all = [...CATEGORIES, ZOOM];
   const shown = category ? all.filter((c) => c.id === category) : all;
   const rule = (c) => `<li><strong>${catIcon(c.id)} ${esc(localize(c.name))}:</strong> ${CATEGORY_RULES[c.id]}</li>`;
-  const level = category === 'anidle' ? '' : '<p>Every category except Toondle has one <strong>Easy</strong>, one <strong>Medium</strong> and one <strong>Hard</strong> question, depending on how well known the cartoon is.</p>';
-  const exact = '<p>The exact cartoon earns full points. Another title of its franchise (a sequel, the show of a movie, a spin-off) earns half.</p>';
+  const level =
+    category === 'anidle'
+      ? ''
+      : '<p>Every category except Toondle has one <strong>Easy</strong>, one <strong>Medium</strong> and one <strong>Hard</strong> question, depending on how well known the cartoon is.</p>';
+  const exact =
+    '<p>The exact cartoon earns full points. Another title of its franchise (a sequel, the show of a movie, a spin-off) earns half.</p>';
   dialog.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${category ? esc(localize(shown[0].name)) : t('help.title')}</h2>${button('close-dialog', '×', '', 'aria-label="Close dialog"')}</div><div class="help-copy">${
     category
       ? `<ul>${shown.map(rule).join('')}</ul>${exact}${level}<p>${helpModeText()}</p>`
-      : `<h3>${t('infinity.help.scoring')}</h3><ul>${shown.map(rule).join('')}</ul>${exact}${level}<h3>Modes</h3><p><strong>Daily:</strong> ${cloudMode ? 'the same quiz for everyone, reset at midnight UTC. It needs an account: you get one attempt, and the server checks every answer.' : 'reset at midnight UTC. Sign in for one server-checked attempt a day, a leaderboard score and a Daily streak. Guests can play Daily practice.'}</p><p><strong>Infinity:</strong> ${t('infinity.help.round')}</p><p><strong>⟳ Category loop:</strong> only one category, three questions per round (one cartoon in Toondle), with its own round counter, best score and average.</p><p>Infinity and Category loops need no account and are saved in your browser; signed-in players also get a cloud copy.</p>`
+      : `<h3>${t('infinity.help.scoring')}</h3><ul>${shown.map(rule).join('')}</ul>${exact}${level}<h3>Modes</h3><p><strong>Daily:</strong> the same quiz for everyone, reset at midnight UTC. It needs an account: you get one attempt, and the server checks every answer.</p><p><strong>Infinity:</strong> ${t('infinity.help.round')}</p><p><strong>⟳ Category loop:</strong> only one category, three questions per round (one cartoon in Toondle), with its own round counter, best score and average.</p><p>Infinity and Category loops need no account and are saved in your browser; signed-in players also get a cloud copy.</p>`
   }</div>`;
   dialog.showModal();
 }
@@ -2213,14 +2138,6 @@ async function replacePack(newPack) {
   toast('Media pack activated. New rounds are ready.');
 }
 async function handleAction(action) {
-  if (action.startsWith('auth-provider:')) {
-    const provider = action.split(':')[1];
-    if (!['local', 'supabase'].includes(provider) || (provider === 'supabase' && !supabaseEnabled)) return;
-    const mode = dialog.querySelector('form')?.dataset.communityForm || 'login';
-    authProvider = provider;
-    authDialog(mode);
-    return;
-  }
   if (action === 'privacy-settings') {
     if (dialog.open) dialog.close();
     stopAudio();
@@ -2318,14 +2235,12 @@ async function handleAction(action) {
   }
   if (action === 'logout') {
     await reminders.clear().catch(() => {});
-    if (cloudMode && currentUser) await communityAPI('/api/account/save', {state}).catch(() => {});
+    if (currentUser) await communityAPI('/api/account/save', {state}).catch(() => {});
     await communityAPI('/api/logout', {});
     currentUser = null;
-    if (cloudMode) {
-      setStateScope(null);
-      state = readState();
-      ensureSessions();
-    }
+    setStateScope(null);
+    state = readState();
+    ensureSessions();
     social.clear();
     friends.clear();
     cloudDaily.clear();
@@ -2374,11 +2289,6 @@ async function handleAction(action) {
     await reminders.toggle();
     return;
   }
-  if (action === 'submit-score') {
-    await publishScore();
-    return;
-  }
-
   if (['home', 'library', 'stats', 'account'].includes(action)) {
     selected = null;
     go(action);
@@ -2916,7 +2826,9 @@ async function quizAnswer(type, data, quiz) {
   const value = String(data.get('answer') || '').trim();
   if (!resolveTitle(value)) {
     toast(
-      type === 'anidle' ? 'Choose a cartoon from the suggestions.' : 'Choose a cartoon from the suggestions or give up.',
+      type === 'anidle'
+        ? 'Choose a cartoon from the suggestions.'
+        : 'Choose a cartoon from the suggestions or give up.',
     );
     return;
   }
@@ -2929,7 +2841,7 @@ async function accountWithRetry() {
     try {
       return await communityAPI('/api/account');
     } catch (error) {
-      if (!cloudMode || !cloud.signedIn || attempt >= 3) throw error;
+      if (!cloud.signedIn || attempt >= 3) throw error;
       await new Promise((resolve) => setTimeout(resolve, 1200 * (attempt + 1)));
     }
   }
@@ -3289,7 +3201,7 @@ app.addEventListener(
 );
 async function init() {
   appearance.restore();
-  if (cloudMode && cloud?.signedIn && accountCache?.rewards) social.setRewards(accountCache.rewards);
+  if (cloud.signedIn && accountCache?.rewards) social.setRewards(accountCache.rewards);
   // The pool is ~800 KB compressed; show a branded loading screen instead of a blank page meanwhile.
   if (!app.firstElementChild)
     app.innerHTML =
@@ -3316,36 +3228,16 @@ async function init() {
     if (initialRoute.tab) appearance.setTab(initialRoute.tab);
     go(initialRoute.view, {historyMode: 'replace'});
     try {
-      const [account, config] = await Promise.all([
-        accountWithRetry(),
-        cloudMode
-          ? communityAPI('/api/config').catch(() => ({supabaseEnabled: true}))
-          : communityAPI('/api/config').catch(() => ({supabaseEnabled: false})),
-      ]);
+      const account = await accountWithRetry();
       const previousUser = currentUser;
       currentUser = account.user;
-      supabaseEnabled = cloudMode || config.supabaseEnabled === true;
-      if (cloudMode) await switchStateForUser(currentUser, previousUser);
-      if (!dialog.open)
-        authProvider = cloudMode
-          ? 'supabase'
-          : currentUser
-            ? currentUser.provider || 'local'
-            : supabaseEnabled
-              ? 'supabase'
-              : 'local';
+      await switchStateForUser(currentUser, previousUser);
     } catch {
       currentUser = null;
-      if (cloudMode && cloud.signedIn)
-        toast('The server is not reachable right now. You are still signed in, reload in a moment.');
+      if (cloud.signedIn) toast('The server is not reachable right now. You are still signed in, reload in a moment.');
     }
     accountChecked = true;
-    await Promise.all([
-      social.refresh(),
-      refreshStreaks(),
-      refreshAchievements(),
-      reminders.refresh(),
-    ]);
+    await Promise.all([social.refresh(), refreshStreaks(), refreshAchievements(), reminders.refresh()]);
     if (remoteDaily()) render();
     if (view === 'leaderboard') await loadLeaderboard();
     else if (view === 'challenge') await challengeUI.load();
@@ -3383,7 +3275,7 @@ async function init() {
       }
     }, 1000);
   } catch (error) {
-    app.innerHTML = `<main class="page"><div class="panel"><h1>ToonLoop could not start.</h1><p style="margin-top:20px">${esc(error.message)} ${cloudMode ? 'Check the Supabase project configuration and deployed Edge Function.' : 'Start the project with python3 server.py and open localhost:8097.'}</p></div></main>`;
+    app.innerHTML = `<main class="page"><div class="panel"><h1>ToonLoop could not start.</h1><p style="margin-top:20px">${esc(error.message)} Check the Supabase project configuration and deployed Edge Function.</p></div></main>`;
   }
 }
 document.addEventListener('visibilitychange', async () => {
@@ -3450,7 +3342,7 @@ const statistics = createStatistics({
   },
 });
 const friends = createFriends({
-  avatarUrl: () => (cloudMode ? ownProfileUrl() : null),
+  avatarUrl: () => ownProfileUrl(),
   esc,
   button,
   fmt,
@@ -3469,7 +3361,7 @@ const social = createSocial({
   playable: (s) => sessionAnimeKnown(s, starter.anime),
   appearanceTeaser: () => appearance.rewardsTeaser(),
   checkAchievements: () => refreshAchievements(true),
-  avatarUrl: () => (cloudMode ? ownProfileUrl() : null),
+  avatarUrl: () => ownProfileUrl(),
   titleMarkup,
   app,
   dialog,

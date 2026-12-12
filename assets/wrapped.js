@@ -2,7 +2,7 @@
 // The ToonLoop year runs from 1 December of the previous year to 30 November.
 import {CATEGORIES} from '../core.js';
 
-export const FIRST_WRAPPED_YEAR = 2027;
+const FIRST_WRAPPED_YEAR = 2027;
 const MONTHS = [
   'January',
   'February',

@@ -61,8 +61,7 @@ for (const name of [
 }
 await cp(path.join(root, 'assets'), path.join(out, 'assets'), {
   recursive: true,
-  filter: (source) =>
-    !source.split(path.sep).includes('media') && !source.endsWith('.py') && !source.includes('__pycache__'),
+  filter: (source) => !source.split(path.sep).includes('media'),
 });
 await mkdir(path.join(out, 'data'));
 await writeFile(path.join(out, 'data/pool.json'), JSON.stringify(pool));
@@ -84,18 +83,11 @@ await writeFile(
 );
 await stampAssets(out);
 await writeFile(path.join(out, '.nojekyll'), '');
-const localHintCache = path.join(root, '.tools/hint-cache');
-let derivativeCount = 0;
-try {
-  derivativeCount = (await readdir(localHintCache)).filter((name) => name.endsWith('.mp4')).length;
-} catch {}
 const status = {
   artifact: 'github-pages-supabase-static',
-  pythonRuntimeRequired: false,
   edgeFunction: 'supabase/functions/toonloop',
   databaseMigration: 'supabase/cloud_runtime.sql',
   protectedVideoHints: 'not bundled; no original or unblurred video is exposed',
-  cachedLocalVideoDerivatives: derivativeCount,
   requiresSupabaseFunctionDeployment: true,
 };
 await writeFile(path.join(out, 'BUILD_STATUS.json'), `${JSON.stringify(status, null, 2)}\n`);
@@ -108,5 +100,5 @@ async function size(dir) {
   }
 }
 await size(out);
-console.log(`Python-free Pages bundle created at ${out} (${bytes.toLocaleString()} bytes).`);
-console.log(`Supabase Edge Function required. ${derivativeCount} local protected video derivatives were excluded.`);
+console.log(`Pages bundle created at ${out} (${bytes.toLocaleString()} bytes).`);
+console.log('Deploy the Supabase Edge Function too.');

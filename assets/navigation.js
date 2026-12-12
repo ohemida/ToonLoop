@@ -21,7 +21,7 @@ const VIEWS = new Set([
   'help',
 ]);
 // Shop sub-pages: #shop/frames, #shop/names, #shop/banners, #shop/themes (internal view id: 'appearance').
-export const SHOP_TABS = ['frames', 'names', 'banners', 'themes'];
+const SHOP_TABS = ['frames', 'names', 'banners', 'themes'];
 const CATEGORIES = new Set(['screenshot', 'character', 'opening', 'ending', 'anidle']);
 export function readRoute(hash, defaultMode = 'infinity') {
   const [path, query = ''] = String(hash || '')

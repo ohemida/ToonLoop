@@ -44,13 +44,15 @@ import {
   animeIndex,
   canonicalAnimeId,
   sessionCategories,
-  sessionMax, eligible} from '../core.js';
+  sessionMax,
+  eligible,
+} from '../core.js';
 import {addZoomGame} from '../assets/zoom.js';
 import {maskSession} from './mask.js';
 import {mediaResponse, sealMediaLinks} from './media.js';
 
 // Dailies from this day on have Zoom as a sixth category; earlier Dailies and their archive replays stay unchanged.
-export const DAILY_ZOOM_START = '2026-12-05';
+const DAILY_ZOOM_START = '2026-12-05';
 // The Infinity leaderboard restarts with six-category, server-scored rounds (see supabase/infinity_season.sql).
 export const INFINITY_SEASON_START = '2026-12-05T00:00:00Z';
 
@@ -1244,7 +1246,15 @@ export class CloudService {
       }
       const finished = sessionCategories(record.session).every((c) => record.session.games[c.id].done);
       const {session, media} = this.maskedSession(record.session, 'daily', 'daily-test:' + record.session.seed);
-      return {day: record.day, session, maskedMedia: media, finished, score: totalScore(record.session), test: true, earned: 0};
+      return {
+        day: record.day,
+        session,
+        maskedMedia: media,
+        finished,
+        score: totalScore(record.session),
+        test: true,
+        earned: 0,
+      };
     });
   }
   async adminDailyAnswers(actor) {

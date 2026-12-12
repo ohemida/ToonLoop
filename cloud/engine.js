@@ -43,7 +43,7 @@ export const titleMatches = (value, a) => matches(value, answerTitles(a));
 const item =
   (type) =>
   ([id, name, price]) => ({id, name, price, type, description: 'A cosmetic ' + type + '.'});
-export const SLOT_TYPES = ['title', 'name', 'banner', 'effect'];
+const SLOT_TYPES = ['title', 'name', 'banner', 'effect'];
 export const COSMETICS = [
   ...[
     ['silver', 'Silver screen', 250],
@@ -191,7 +191,9 @@ export function recalculate(run, pack) {
               // Another season of the same show also counts (see sameSeries).
               correct =
                 titleCredit(answer.value, a) ||
-                (!!lastEntry && sameSeries(lastEntry, a) && titleMatches(answer.value, lastEntry) ? guessCredit(lastEntry, a) : 0);
+                (!!lastEntry && sameSeries(lastEntry, a) && titleMatches(answer.value, lastEntry)
+                  ? guessCredit(lastEntry, a)
+                  : 0);
             check(
               !correct || (!!lastEntry && sameSeries(lastEntry, a) && last.attempt === answer.attempt),
               'Invalid correct guess history.',

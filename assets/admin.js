@@ -13,17 +13,14 @@ function escapeHtml(value) {
 }
 // Same theme and backdrop as the game (this browser's saved look).
 applySavedLook();
-const cloudMode = runtimeConfig.mode === 'supabase';
 await privacyGate();
-const cloud = cloudMode ? createCloudRuntime(runtimeConfig) : null;
-if (cloud) await cloud.start();
+const cloud = createCloudRuntime(runtimeConfig);
+await cloud.start();
 const status = document.querySelector('#status');
 let search = '',
   openPlayer = null,
   data = null;
-// Supabase sends ISO dates, the local server Unix seconds.
-const joined = (value) =>
-  (typeof value === 'number' ? new Date(value * 1000).toISOString() : String(value)).slice(0, 10);
+const joined = (value) => String(value).slice(0, 10);
 function node(tag, text, cls) {
   const n = document.createElement(tag);
   if (text !== undefined && text !== null) n.textContent = text;
@@ -36,23 +33,8 @@ function btn(text, onClick, cls = '') {
   b.addEventListener('click', () => onClick(b));
   return b;
 }
-async function request(path, payload) {
-  if (cloudMode) return cloud.api(path, payload);
-  const response = await fetch(path, {
-    credentials: 'same-origin',
-    cache: 'no-store',
-    ...(payload ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)} : {}),
-  });
-  const result = await response.json();
-  if (!response.ok)
-    throw new Error(
-      response.status === 401
-        ? 'Sign in to your administrator account in ToonLoop first.'
-        : response.status === 403
-          ? 'This account does not have administrator access.'
-          : result.error || 'Unable to complete this action.',
-    );
-  return result;
+function request(path, payload) {
+  return cloud.api(path, payload);
 }
 async function write(payload, button, message = 'Changes saved.') {
   if (button) button.disabled = true;

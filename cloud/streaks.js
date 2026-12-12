@@ -53,7 +53,7 @@ export const activeFreezes = (freeze, day) => freezePurchases(freeze).filter((bo
 export const keptFreezes = (freeze, day) =>
   freezePurchases(freeze).filter((bought) => freezeExpiry(bought) > addDays(day, -freezeItem.cap));
 
-export function freezeGap(days, day, adjustment, freeze) {
+function freezeGap(days, day, adjustment, freeze) {
   const none = {covered: [], boughtOn: activeFreezes(freeze, day)};
   if (!freeze.owned || adjustment?.anchor >= day) return none;
   const last = days

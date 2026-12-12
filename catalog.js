@@ -2,7 +2,7 @@ import {poolCounts, eligible, animeTitles, animeIndex, normalize} from './core.j
 const indexes = new WeakMap();
 const lower = (value) => String(value ?? '').toLocaleLowerCase('en');
 
-export function typoDistance(a, b) {
+function typoDistance(a, b) {
   const max = 2;
   if (Math.abs(a.length - b.length) > max) return max + 1;
   let twiceBefore;
