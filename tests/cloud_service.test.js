@@ -257,12 +257,12 @@ test('shard purchases run on the trusted service and cannot go below zero', asyn
     api = new CloudService(repo, pack);
   await assert.rejects(api.cosmetic(users.two, 'lunar', false), /Not enough/);
   repo.docs.set('account:' + users.one, {
-    value: {shards: 1000, equipped: 'classic', owned: [], claims: [], scores: [], picture: null},
+    value: {shards: 1500, equipped: 'classic', owned: [], claims: [], scores: [], picture: null},
     revision: 1,
     owner: users.one,
   });
   const result = await api.cosmetic(users.one, 'orbit', false);
-  assert.equal(result.rewards.balance, 350);
+  assert.equal(result.rewards.balance, 300);
   assert.deepEqual(result.rewards.owned, ['orbit']);
   await assert.rejects(api.cosmetic(users.one, 'lunar', false), /Not enough/);
 });
@@ -573,7 +573,7 @@ test('new premium frames can be bought and equipped', async () => {
   const repo = new FakeRepo(),
     api = new CloudService(repo, pack);
   repo.docs.set('account:' + users.one, {
-    value: {shards: 12000, equipped: 'classic', owned: [], claims: [], scores: [], picture: null},
+    value: {shards: 14000, equipped: 'classic', owned: [], claims: [], scores: [], picture: null},
     revision: 1,
     owner: users.one,
   });
@@ -596,7 +596,7 @@ test('Rookie Looper is free, is the default and can be restored after another ti
   assert.equal((await api.cosmetic(users.one, 'title-sleuth', false)).rewards.slots.title, 'title-sleuth');
   const restored = (await api.cosmetic(users.one, 'title-rookie', true)).rewards;
   assert.equal(restored.slots.title, 'title-rookie');
-  assert.equal(restored.balance, 650);
+  assert.equal(restored.balance, 500);
   assert.equal((await api.cosmetic(users.one, 'title-none', true)).rewards.slots.title, 'title-rookie');
 });
 

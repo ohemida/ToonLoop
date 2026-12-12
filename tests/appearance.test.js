@@ -51,9 +51,9 @@ test('palettes, original presets and frames have unique stable IDs', () => {
     FRAMES.slice(0, 4).map((f) => [f.id, f.price]),
     [
       ['classic', 0],
-      ['silver', 250],
-      ['orbit', 650],
-      ['starlit', 1600],
+      ['silver', 600],
+      ['orbit', 1200],
+      ['starlit', 2500],
     ],
   );
   assert.equal(THEMES.length, 9);
