@@ -50,7 +50,7 @@ async function write(payload, button, message = 'Changes saved.') {
   }
 }
 const fmt = (n) => (n === null || n === undefined ? '—' : Number(n).toLocaleString('en-US'));
-const PICTURE = {approved: 'Approved', pending: 'Waiting for review', private: 'Not shared yet'};
+const PICTURE = {approved: 'Approved', pending: 'In review', private: 'Private', none: '—'};
 
 const MAX_STREAK = 1_000_000_000;
 function streakForm(player, name, mode, streak) {
@@ -153,13 +153,23 @@ function playerCard(player) {
     '<strong>' +
     nameMarkup(player.username, player, escapeHtml) +
     '</strong>';
+  if (player.role === 'admin') identity.append(node('span', player.isOwner ? 'Owner' : 'Admin', 'badge admin'));
   head.setAttribute('aria-expanded', String(openPlayer === player.id));
+  // Each cell carries its column name so phones can show it as a small label.
+  const cell = (label, value, cls = '') => {
+    const c = node('span', value, 'cell ' + cls);
+    c.dataset.label = label;
+    return c;
+  };
+  const picture = player.pictureStatus || 'none';
   head.append(
     identity,
-    node('span', player.role === 'admin' ? 'Admin' : '', 'badge' + (player.role === 'admin' ? ' admin' : '')),
-    node('span', `◇ ${fmt(player.shards)}`, 'muted'),
-    node('span', `∞ ${fmt(player.bestInfinity)} · Daily ${fmt(player.bestDaily)}`, 'muted'),
-    node('span', player.pictureStatus ? PICTURE[player.pictureStatus] || player.pictureStatus : 'No picture', 'muted'),
+    cell('Shards', fmt(player.shards), 'num'),
+    cell('Best ∞', fmt(player.bestInfinity), 'num'),
+    cell('Best daily', fmt(player.bestDaily), 'num'),
+    cell('Picture', PICTURE[picture] || picture, 'pill pic-' + picture),
+    cell('Joined', player.created ? joined(player.created) : '—', 'date'),
+    node('span', '›', 'chevron'),
   );
   head.addEventListener('click', () => {
     openPlayer = openPlayer === player.id ? null : player.id;
@@ -616,10 +626,56 @@ function loops() {
   scroller.append(table);
   document.querySelector('#loops').replaceChildren(scroller, note);
 }
+// Sorting happens in the browser on the players already loaded; null keeps the server order (newest first).
+const SORTS = {
+  username: (p) => p.username.toLowerCase(),
+  shards: (p) => p.shards,
+  bestInfinity: (p) => p.bestInfinity ?? -1,
+  bestDaily: (p) => p.bestDaily ?? -1,
+  created: (p) => String(p.created || ''),
+};
+let sort = null;
+function columnHeader() {
+  const header = node('div', null, 'player-columns');
+  header.setAttribute('role', 'row');
+  for (const [key, label, cls] of [
+    ['username', 'Player', ''],
+    ['shards', 'Shards', 'num'],
+    ['bestInfinity', 'Best ∞', 'num'],
+    ['bestDaily', 'Best daily', 'num'],
+    [null, 'Picture', ''],
+    ['created', 'Joined', 'date'],
+  ]) {
+    if (!key) {
+      header.append(node('span', label, 'col'));
+      continue;
+    }
+    const active = sort?.key === key;
+    const b = btn(
+      label + (active ? (sort.dir === 1 ? ' ↑' : ' ↓') : ''),
+      () => {
+        // Text sorts A→Z first, numbers and dates highest/newest first; a third click returns to the default.
+        const first = key === 'username' ? 1 : -1;
+        sort = !active ? {key, dir: first} : sort.dir === first ? {key, dir: -first} : null;
+        renderPlayers();
+      },
+      'col sort ' + cls + (active ? ' active' : ''),
+    );
+    b.setAttribute('aria-sort', active ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none');
+    header.append(b);
+  }
+  header.append(node('span', '', 'col'));
+  return header;
+}
 function renderPlayers() {
   const list = document.querySelector('#players');
-  list.replaceChildren(...data.players.map(playerCard));
-  if (!data.players.length) list.append(node('p', 'No players match this search.', 'muted'));
+  let players = data.players;
+  if (sort) {
+    const value = SORTS[sort.key];
+    players = [...players].sort((a, b) => (value(a) > value(b) ? 1 : value(a) < value(b) ? -1 : 0) * sort.dir);
+  }
+  list.replaceChildren(columnHeader(), ...players.map(playerCard));
+  if (!players.length) list.append(node('p', 'No players match this search.', 'muted'));
 }
 function render() {
   overview();
