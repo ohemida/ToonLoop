@@ -132,8 +132,9 @@ function overview() {
   const players = data.players,
     admins = players.filter((p) => p.role === 'admin').length,
     pending = (data.pictures || []).length;
+  const total = data.loops?.loops?.find((l) => l.loop === THIS_LOOP)?.players;
   for (const [label, value] of [
-    ['Players shown', players.length],
+    [total === undefined ? 'Players shown' : `Players (${fmt(players.length)} shown)`, total ?? players.length],
     ['Admins', admins],
     ['Pictures waiting', pending],
     ['Bug reports', data.reports.length],
@@ -163,6 +164,7 @@ function playerCard(player) {
     head = node('button', null, 'player-head');
   head.type = 'button';
   card.className += bannerClass(player);
+  card.dataset.player = player.id;
   const identity = node('span', null, 'admin-player-name');
   identity.innerHTML =
     avatarMarkup(player.username, null, escapeHtml, player.frame) +
@@ -179,7 +181,8 @@ function playerCard(player) {
   );
   head.addEventListener('click', () => {
     openPlayer = openPlayer === player.id ? null : player.id;
-    render();
+    renderPlayers();
+    document.querySelector(`[data-player="${player.id}"]`)?.scrollIntoView({block: 'nearest'});
   });
   card.append(head);
   if (openPlayer !== player.id) return card;
@@ -362,10 +365,23 @@ function playerCard(player) {
         'ghost danger',
       ),
     );
-  body.append(
-    tools,
-    node('p', `Account id ${player.id}${player.created ? ' · joined ' + joined(player.created) : ''}`, 'muted small'),
+  const meta = node(
+    'p',
+    `Account id ${player.id}${player.created ? ' · joined ' + joined(player.created) : ''} `,
+    'muted small',
   );
+  meta.append(
+    btn(
+      'Copy id',
+      (b) =>
+        navigator.clipboard
+          .writeText(player.id)
+          .then(() => (b.textContent = 'Copied'))
+          .catch(() => (status.textContent = 'Copying is blocked in this browser.')),
+      'ghost mini',
+    ),
+  );
+  body.append(tools, meta);
   card.append(body);
   return card;
 }
@@ -463,16 +479,52 @@ function pictures() {
   if (!list.length) box.append(node('p', 'No pictures are waiting for review.', 'muted'));
 }
 
+let reportCategory = '';
 function reports() {
-  const box = document.querySelector('#reports');
+  const box = document.querySelector('#reports'),
+    actions = document.querySelector('#report-actions');
+  const all = data.reports || [],
+    categories = [...new Set(all.map((r) => r.category).filter(Boolean))].sort();
+  if (reportCategory && !categories.includes(reportCategory)) reportCategory = '';
+  actions.replaceChildren();
+  if (categories.length > 1) {
+    const select = node('select');
+    select.setAttribute('aria-label', 'Filter bug reports by category');
+    for (const [value, label] of [
+      ['', `All categories (${all.length})`],
+      ...categories.map((c) => [c, `${c} (${all.filter((r) => r.category === c).length})`]),
+    ]) {
+      const option = node('option', label);
+      option.value = value;
+      option.selected = value === reportCategory;
+      select.append(option);
+    }
+    select.addEventListener('change', () => {
+      reportCategory = select.value;
+      reports();
+    });
+    actions.append(select);
+  }
+  if (all.length)
+    actions.append(
+      btn(
+        'Delete all',
+        (b) => {
+          if (confirm(`Permanently delete all ${all.length} bug report(s)?`))
+            write({action: 'delete-reports'}, b, (r) => `${fmt(r.deleted)} report(s) deleted.`);
+        },
+        'ghost danger',
+      ),
+    );
   box.replaceChildren();
-  for (const report of data.reports) {
+  const list = reportCategory ? all.filter((r) => r.category === reportCategory) : all;
+  for (const report of list) {
     const article = node('article', null, 'report');
     article.append(
       node('h3', report.title),
       node(
         'p',
-        `${report.id} · ${report.category} · ${new Date(report.created * 1000).toISOString().slice(0, 10)}`,
+        `${report.id} · ${report.category} · ${new Date(report.created * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC`,
         'muted small',
       ),
     );
@@ -481,31 +533,127 @@ function reports() {
       ['Expected', 'expected'],
       ['Actual', 'actual'],
     ])
-      article.append(node('h4', label), node('p', report[key]));
+      if (report[key]) article.append(node('h4', label), node('p', report[key]));
+    const diagnostics = Object.entries(report.diagnostics || {}).filter(([, v]) => v !== null && v !== '');
+    if (diagnostics.length) {
+      const details = node('details', null, 'report-diagnostics');
+      details.append(node('summary', 'Device details'));
+      const dl = node('dl');
+      for (const [key, value] of diagnostics)
+        dl.append(node('dt', key), node('dd', typeof value === 'object' ? JSON.stringify(value) : String(value)));
+      details.append(dl);
+      article.append(details);
+    }
     article.append(
       btn(
         'Delete report',
         (b) => {
-          if (confirm('Permanently delete this bug report?')) write({action: 'delete-report', reportId: report.id}, b);
+          if (confirm('Permanently delete this bug report?'))
+            write({action: 'delete-report', reportId: report.id}, b, 'Report deleted.');
         },
         'ghost danger',
       ),
     );
     box.append(article);
   }
-  if (!data.reports.length) box.append(node('p', 'No bug reports.', 'muted'));
+  if (!list.length) box.append(node('p', 'No bug reports.', 'muted'));
 }
 
-function render() {
-  overview();
+const ACTIONS = {
+  'set-streak': 'set streak',
+  'set-shards': 'set shards',
+  'add-shards': 'changed shards',
+  'grant-item': 'gave item',
+  'revoke-item': 'took item',
+  'grant-all': 'gave all cosmetics',
+  rename: 'renamed',
+  'set-admin': 'changed admin access',
+  'reset-daily': 'reset the daily',
+  'clear-scores': 'cleared scores',
+  'remove-picture': 'deleted picture',
+  'picture-approve': 'approved picture',
+  'picture-reject': 'rejected picture',
+  'picture-review-approve': 'approved picture',
+  'picture-review-reject': 'rejected picture request',
+  'picture-approve-all': 'approved all pictures',
+  'picture-recheck': 're-ran the safety filter',
+  'delete-report': 'deleted a bug report',
+  'delete-reports': 'deleted all bug reports',
+};
+function adminLog() {
+  const section = document.querySelector('#log-section');
+  section.hidden = !Array.isArray(data.adminLog);
+  if (section.hidden) return;
+  const box = document.querySelector('#admin-log');
+  box.replaceChildren();
+  for (const entry of data.adminLog) {
+    const row = node('li');
+    const when = node('time', entry.at ? entry.at.slice(0, 16).replace('T', ' ') : '', 'muted');
+    if (entry.at) when.dateTime = entry.at;
+    const detail = Object.entries(entry.detail || {})
+      .map(([k, v]) => `${k} ${typeof v === 'number' ? fmt(v) : v}`)
+      .join(', ');
+    row.append(
+      when,
+      node('strong', entry.actorName || 'Admin'),
+      node('span', ACTIONS[entry.action] || entry.action),
+      ...(entry.target ? [node('strong', entry.targetName || 'deleted player')] : []),
+      ...(detail ? [node('span', detail, 'muted')] : []),
+    );
+    box.append(row);
+  }
+  if (!data.adminLog.length) box.append(node('li', 'No changes yet.', 'muted'));
+}
+
+const LOOP_NAMES = {aniloop: 'AniLoop', gameloop: 'GameLoop', toonloop: 'ToonLoop'};
+const THIS_LOOP = 'toonloop';
+function loops() {
+  const section = document.querySelector('#loops-section'),
+    stats = data.loops;
+  section.hidden = !stats?.loops?.length;
+  if (section.hidden) return;
+  const table = node('table', null, 'loop-table'),
+    head = node('tr');
+  for (const label of ['Loop', 'Players', 'New (7 days)', 'Active (7 days)', 'Dailies today', 'Dailies (7 days)'])
+    head.append(node('th', label));
+  table.append(head);
+  for (const loop of stats.loops) {
+    const row = node('tr');
+    row.append(node('td', LOOP_NAMES[loop.loop] || loop.loop));
+    for (const key of ['players', 'newPlayers7d', 'active7d', 'dailiesToday', 'dailies7d'])
+      row.append(node('td', fmt(loop[key] || 0)));
+    table.append(row);
+  }
+  const note = node(
+    'p',
+    `${fmt(stats.logins || 0)} login(s) in total · ${fmt(stats.multiLoop || 0)} play more than one Loop`,
+    'muted small',
+  );
+  // Six columns do not fit a phone: the table scrolls sideways inside its card instead of overflowing it.
+  const scroller = node('div', null, 'loop-table-scroll');
+  scroller.append(table);
+  document.querySelector('#loops').replaceChildren(scroller, note);
+}
+function renderPlayers() {
   const list = document.querySelector('#players');
   list.replaceChildren(...data.players.map(playerCard));
   if (!data.players.length) list.append(node('p', 'No players match this search.', 'muted'));
+}
+function render() {
+  overview();
+  loops();
+  renderPlayers();
   pictures();
   reports();
+  adminLog();
 }
+// Only the newest request may draw: a slow answer to an older search must not replace a newer one.
+let loadCount = 0;
 async function load() {
-  data = await request('/api/admin' + (search ? '?' + new URLSearchParams({q: search}) : ''));
+  const ticket = ++loadCount;
+  const result = await request('/api/admin' + (search ? '?' + new URLSearchParams({q: search}) : ''));
+  if (ticket !== loadCount) return;
+  data = result;
   data.players = data.players.map((p) => ({
     owned: [],
     frame: 'classic',
@@ -515,6 +663,8 @@ async function load() {
     ...p,
   }));
   status.textContent = `Signed in as administrator · ${data.players.length} player(s) shown`;
+  document.querySelector('#updated').textContent =
+    'Updated ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
   render();
   document.querySelector('#content').hidden = false;
 }
@@ -594,6 +744,17 @@ async function showDaily(button) {
   }
 }
 document.querySelector('#daily-toggle').addEventListener('click', (e) => showDaily(e.currentTarget));
+document.querySelector('#refresh').addEventListener('click', async (e) => {
+  const b = e.currentTarget;
+  b.disabled = true;
+  try {
+    await load();
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    b.disabled = false;
+  }
+});
 let timer;
 document.querySelector('#player-search').addEventListener('input', (e) => {
   search = e.target.value.trim();

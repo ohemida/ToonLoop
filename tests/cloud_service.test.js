@@ -1312,9 +1312,37 @@ test('admins can start unscored test Dailies with fresh random questions; others
   assert.equal(again.session.seed, first.session.seed, 'reloading keeps the same test run');
   const next = await api.route(users.one, null, 'POST', '/api/admin/test-daily/new', {});
   assert.notEqual(next.session.seed, first.session.seed);
-  const played = await api.route(users.one, null, 'POST', '/api/admin/test-daily/action', {category: 'screenshot', index: 0, action: 'giveup'});
+  const played = await api.route(users.one, null, 'POST', '/api/admin/test-daily/action', {
+    category: 'screenshot',
+    index: 0,
+    action: 'giveup',
+  });
   assert.equal(played.session.games.screenshot.scores.length, 1);
   assert.equal(repo.scores?.length || 0, 0, 'test runs never reach the leaderboard');
   const real = await api.daily(users.one);
   assert.equal(real.session.games.screenshot.scores.length, 0, 'the real Daily is untouched');
+});
+
+test('admin changes are written to the admin log, reads and failed changes are not', async () => {
+  const repo = new FakeRepo(),
+    api = new CloudService(repo, pack),
+    log = [];
+  repo.cacheRuntime = async (key, value) => log.push({key, value});
+  await api.adminAction(users.one, {action: 'add-shards', userId: users.two, amount: 250});
+  await api.adminAction(users.one, {action: 'read-streaks', userId: users.two});
+  await assert.rejects(api.adminAction(users.one, {action: 'grant-item', userId: users.two, item: 'nope'}));
+  assert.equal(log.length, 1);
+  assert.match(log[0].key, /^admin-log:\d{4}-\d\d-\d\dT/);
+  assert.deepEqual(
+    {...log[0].value, at: undefined},
+    {
+      at: undefined,
+      actor: users.one,
+      action: 'add-shards',
+      target: users.two,
+      report: null,
+      detail: {amount: 250, balance: 250},
+    },
+  );
+  await assert.rejects(api.adminAction(users.one, null), /Choose an action/);
 });

@@ -54,6 +54,8 @@ export const DAILY_ZOOM_START = '2026-12-05';
 // The Infinity leaderboard restarts with six-category, server-scored rounds (see supabase/infinity_season.sql).
 export const INFINITY_SEASON_START = '2026-12-05T00:00:00Z';
 
+// How many recent admin dashboard changes the log shows.
+const ADMIN_LOG_SHOWN = 40;
 const validId = (value) => typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value);
 const cleanText = (value, max) =>
   String(value ?? '')
@@ -1300,25 +1302,44 @@ export class CloudService {
       limit: '100',
     });
     if (q) profileQuery.set('username', 'ilike.*' + q + '*');
-    const [profiles, admins, reports] = await Promise.all([
+    // Everything that does not depend on the player list loads at the same time.
+    const [profiles, admins, reports, pending, loops, log] = await Promise.all([
       this.repo.request('/rest/v1/toonloop_profiles?' + profileQuery),
       this.repo.request('/rest/v1/toonloop_admins?select=user_id'),
       this.repo.list('report:', 100),
+      this.pendingPictureRows(),
+      // Counts for every Loop sharing this project (supabase/admin_loop_stats.sql); null until installed.
+      this.repo.request('/rest/v1/rpc/aniloop_admin_loop_stats', {}).catch(() => null),
+      this.repo.list('admin-log:', ADMIN_LOG_SHOWN).catch(() => []),
     ]);
     const ids = profiles.map((p) => p.id),
-      [wallets, briefs, scores] = await Promise.all([
-        ids.length
-          ? this.repo.request(
-              '/rest/v1/toonloop_wallets?' +
-                new URLSearchParams({user_id: 'in.(' + ids.join(',') + ')', select: 'user_id,shards'}),
-            )
-          : [],
-        typeof this.repo.accountBriefs === 'function' ? this.repo.accountBriefs(ids).catch(() => []) : [],
-        typeof this.repo.bestScores === 'function' ? this.repo.bestScores(ids).catch(() => []) : [],
-      ]);
+      known = new Map(profiles.map((p) => [p.id, p.username])),
+      // Picture owners and log entries can be players outside the 100 shown, so look their names up too.
+      unknown = [...pending.ids, ...log.flatMap((row) => [row.value?.actor, row.value?.target])].filter(
+        (id) => id && !known.has(id),
+      );
+    const [wallets, briefs, scores, names] = await Promise.all([
+      ids.length
+        ? this.repo.request(
+            '/rest/v1/toonloop_wallets?' +
+              new URLSearchParams({user_id: 'in.(' + ids.join(',') + ')', select: 'user_id,shards'}),
+          )
+        : [],
+      typeof this.repo.accountBriefs === 'function'
+        ? this.repo.accountBriefs([...ids, ...pending.ids]).catch(() => [])
+        : [],
+      typeof this.repo.bestScores === 'function' ? this.repo.bestScores(ids).catch(() => []) : [],
+      unknown.length && typeof this.repo.usernames === 'function'
+        ? this.repo.usernames(unknown).catch(() => new Map())
+        : new Map(),
+    ]);
+    for (const [id, name] of names) known.set(id, name);
     const balance = new Map(wallets.map((x) => [x.user_id, x.shards])),
       brief = new Map(briefs.map((b) => [b.owner_id, b])),
-      best = (id, mode) => scores.find((s) => s.user_id === id && s.mode === mode)?.score ?? null;
+      adminIds = new Set(admins.map((a) => a.user_id)),
+      best = new Map();
+    // Scores arrive highest first, so the first row per player and mode is the best one.
+    for (const s of scores) if (!best.has(s.user_id + s.mode)) best.set(s.user_id + s.mode, s.score);
     return {
       accountCount: profiles.length,
       moderation: this.moderationConfigured ? 'configured' : 'not-configured',
@@ -1333,29 +1354,34 @@ export class CloudService {
           username: p.username,
           created: p.created_at || null,
           shards: balance.get(p.id) || 0,
-          role: admins.some((a) => a.user_id === p.id) ? 'admin' : 'none',
+          role: adminIds.has(p.id) ? 'admin' : 'none',
           isSelf: p.id === actor,
           isOwner: this.owners.has(p.id),
           pictureStatus: b.hasPicture ? b.pictureStatus || 'private' : null,
           ...lookOf(b),
           owned: Array.isArray(b.owned) ? b.owned : [],
-          bestInfinity: best(p.id, 'infinity'),
-          bestDaily: best(p.id, 'daily'),
+          bestInfinity: best.get(p.id + 'infinity') ?? null,
+          bestDaily: best.get(p.id + 'daily') ?? null,
         };
       }),
       reports: reports.map((r) => ({...r.value, id: r.key.slice(7)})),
-      pictures: await this.pendingPictures(new Map(profiles.map((p) => [p.id, p.username]))),
+      pictures: this.pendingPictureList(pending, known, new Map(briefs.map((b) => [b.owner_id, lookOf(b)]))),
+      loops,
+      adminLog: log.map((row) => ({
+        ...row.value,
+        actorName: known.get(row.value?.actor) || null,
+        targetName: known.get(row.value?.target) || null,
+      })),
     };
   }
-  async pendingPictures(names) {
+  async pendingPictureRows() {
     const [rows, reviews] = await Promise.all([
       typeof this.repo.pendingPictures === 'function' ? this.repo.pendingPictures(50).catch(() => []) : [],
       typeof this.repo.list === 'function' ? this.repo.list('picture-review:', 50).catch(() => []) : [],
     ]);
-    const ids = [...new Set([...rows, ...reviews].map((r) => r.owner_id))];
-    const briefs =
-      typeof this.repo.accountBriefs === 'function' ? await this.repo.accountBriefs(ids).catch(() => []) : [];
-    const looks = new Map(briefs.map((b) => [b.owner_id, lookOf(b)]));
+    return {rows, reviews, ids: [...new Set([...rows, ...reviews].map((r) => r.owner_id))]};
+  }
+  pendingPictureList({rows, reviews}, names, looks) {
     return [
       ...rows.map((r) => ({
         ...looks.get(r.owner_id),
@@ -1372,8 +1398,42 @@ export class CloudService {
       })),
     ].filter((r) => r.pictureUrl);
   }
+  // Every change made in the admin dashboard is written to a short log (who, what, for whom, when).
+  async logAdmin(actor, payload, result) {
+    if (typeof this.repo.cacheRuntime !== 'function') return;
+    const keep = ['mode', 'current', 'best', 'shards', 'amount', 'item', 'type', 'admin', 'username'];
+    const detail = Object.fromEntries(keep.filter((k) => payload[k] !== undefined).map((k) => [k, payload[k]]));
+    for (const k of ['added', 'approved', 'rejected', 'waiting', 'deleted'])
+      if (Number.isInteger(result?.[k])) detail[k] = result[k];
+    if (Number.isInteger(result?.shards) && payload.action === 'add-shards') detail.balance = result.shards;
+    const at = new Date().toISOString();
+    await this.repo.cacheRuntime('admin-log:' + at + ':' + crypto.randomUUID().slice(0, 8), {
+      at,
+      actor,
+      action: payload.action,
+      target: validId(payload.userId) ? payload.userId : null,
+      report: payload.reportId ? cleanText(payload.reportId, 80) : null,
+      detail,
+    });
+    // Keep the log small: entries older than 90 days are dropped.
+    if (typeof this.repo.mutate === 'function' && Math.random() < 0.1)
+      await this.repo.mutate(
+        'DELETE',
+        '/rest/v1/toonloop_runtime?' +
+          new URLSearchParams({
+            key: 'like.admin-log:*',
+            updated_at: 'lt.' + new Date(Date.now() - 90 * 86400_000).toISOString(),
+          }),
+      );
+  }
   async adminAction(actor, payload) {
     check(await this.repo.isAdmin(actor), 'Administrator access required.', 403);
+    check(payload && typeof payload === 'object' && typeof payload.action === 'string', 'Choose an action.');
+    const result = await this.adminChange(actor, payload);
+    if (payload.action !== 'read-streaks') await this.logAdmin(actor, payload, result).catch(() => {});
+    return result;
+  }
+  async adminChange(actor, payload) {
     if (['read-streaks', 'set-streak'].includes(payload.action)) {
       const {userId, mode, current, best} = payload;
       check(validId(userId), 'Choose a player.');
@@ -1439,6 +1499,13 @@ export class CloudService {
         await tx.remove(key);
         return {ok: true};
       });
+    }
+    if (payload.action === 'delete-reports') {
+      check(typeof this.repo.mutate === 'function', 'Not available here.');
+      const rows = await this.repo.list('report:', 1000);
+      if (rows.length)
+        await this.repo.mutate('DELETE', '/rest/v1/toonloop_runtime?' + new URLSearchParams({key: 'like.report:*'}));
+      return {ok: true, deleted: rows.length};
     }
     if (payload.action === 'picture-review-approve' || payload.action === 'picture-review-reject') {
       check(validId(payload.userId) && validId(payload.reviewId), 'Choose a picture review.');
