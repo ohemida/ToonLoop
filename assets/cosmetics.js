@@ -247,7 +247,7 @@ const PARTICLES = {
     colors: ['#ff79b8', '#ffc2dd', '#d9a05b'],
   },
   'tl-effect-portal': {motion: 'portal', count: 32, glyphs: ['✺', '✹', '✦'], colors: ['#7dff3b', '#e8ff9a', '#2fd04a']},
-  'effect-sparkle': {motion: 'twinkle', count: 22, glyphs: ['✦', '✧', '⋆'], colors: ['#fff6c9', '#ffe08a', '#ffffff']},
+  'effect-sparkle': {motion: 'dizzy', count: 22, glyphs: ['✦', '✧', '⋆'], colors: ['#fff6c9', '#ffe08a', '#ffffff']},
   'effect-sakura': {
     motion: 'pop',
     count: 14,
@@ -255,13 +255,13 @@ const PARTICLES = {
     colors: ['#ffe14d', '#ff5a3c', '#4fd1ff', '#ff7ad1'],
   },
   'effect-confetti': {
-    motion: 'cannon',
+    motion: 'toonfall',
     count: 40,
     glyphs: ['▮', '▬', '●'],
     colors: ['#ff6b8b', '#ffd166', '#6be3ff', '#9b8cff', '#7dffb0'],
   },
   'effect-fireworks': {
-    motion: 'rockets',
+    motion: 'iris',
     count: 36,
     glyphs: ['✺', '✹', '·'],
     colors: ['#ffb347', '#ff6bd6', '#6bc8ff', '#fff27a'],
@@ -363,6 +363,58 @@ function placeParticle(p, motion, index, count, bursts) {
       set('--dx', '0vw');
       set('--delay', ms(random(0, 900)));
       break;
+    case 'powerup':
+      // Eight pixel sparks per ring, shot straight out in the eight directions.
+      set('--ox', '50vw');
+      set('--oy', '45vh');
+      {
+        const angle = ((index % 8) / 8) * Math.PI * 2,
+          distance = 14 + Math.floor(index / 8) * 9;
+        set('--tx', vmin(Math.cos(angle) * distance));
+        set('--ty', vmin(Math.sin(angle) * distance));
+      }
+      set('--delay', ms(250 + Math.floor(index / 8) * 120));
+      break;
+    case 'coinpop':
+      set('--ox', vw(random(8, 92)));
+      set('--ty', vh(-random(28, 48)));
+      set('--delay', ms(index * 90));
+      break;
+    case 'pixelrain':
+      set('--ox', vw(Math.round(random(0, 24)) * 4));
+      set('--delay', ms(random(0, 900)));
+      break;
+    case 'levelclear':
+    case 'iris':
+      set('--ox', '50vw');
+      set('--oy', '45vh');
+      radial(set, random(16, 40));
+      set('--delay', ms((motion === 'iris' ? 200 : 300) + (index % 3) * 220 + random(0, 80)));
+      break;
+    case 'oneup':
+      set('--ox', vw(random(20, 80)));
+      set('--oy', vh(random(30, 70)));
+      set('--delay', ms(250 + index * 140));
+      break;
+    case 'lineclear': {
+      // Blocks land in the bottom two rows, left to right, then the rows flash and clear.
+      const column = index % 20,
+        row = Math.floor(index / 20) % 2;
+      set('--ox', vw(column * 5));
+      set('--land', `calc(100vh - ${(row + 1) * 5}vw)`);
+      set('--delay', ms(index * 22));
+      break;
+    }
+    case 'dizzy':
+      set('--ox', '50vw');
+      set('--oy', '38vh');
+      set('--phase', `${((index / count) * -1.8).toFixed(2)}s`);
+      set('--delay', ms(0));
+      break;
+    case 'toonfall':
+      set('--ox', vw(random(3, 97)));
+      set('--delay', ms(random(0, 700)));
+      break;
     case 'pop':
       set('--ox', vw(random(12, 80)));
       set('--oy', vh(random(15, 70)));
@@ -402,6 +454,13 @@ function effectExtras(layer, motion, spec, bursts) {
     logo.alt = '';
   }
   if (motion === 'portal') add('portal-ring', {color: spec.colors[0]});
+  if (motion === 'powerup') add('powerup-star', {color: spec.colors[1] || spec.colors[0]});
+  if (motion === 'levelclear' || motion === 'oneup') {
+    const label = add('effect-label', {color: spec.colors[0]});
+    label.textContent = motion === 'oneup' ? '1UP' : spec.text || 'CLEAR!';
+  }
+  if (motion === 'iris') add('iris');
+  if (motion === 'lineclear') add('line-flash');
   if (motion === 'rockets')
     for (const burst of bursts)
       add('rocket', {'--ox': vw(burst.x), '--oy': vh(burst.y), '--delay': ms(burst.delay), color: spec.colors[0]});
