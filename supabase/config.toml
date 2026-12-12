@@ -1,2 +1,5 @@
 [functions.toonloop]
 verify_jwt = false
+
+[functions.toonloop-media]
+verify_jwt = false
