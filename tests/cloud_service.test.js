@@ -110,9 +110,7 @@ function validRun() {
   const anime = pack.anime,
     games = {};
   for (const category of ['screenshot', 'opening', 'ending']) {
-    const selected = anime
-      .filter((a) => eligible(a, category))
-      .slice(0, 3);
+    const selected = anime.filter((a) => eligible(a, category)).slice(0, 3);
     games[category] = {
       done: true,
       questions: selected.map((a) => a.id),
@@ -1345,4 +1343,58 @@ test('admin changes are written to the admin log, reads and failed changes are n
     },
   );
   await assert.rejects(api.adminAction(users.one, null), /Choose an action/);
+});
+
+test('admins can correct a past Daily score question by question', async () => {
+  const repo = new FakeRepo(),
+    api = new CloudService(repo, pack),
+    day = '2026-12-03',
+    breakdown = {screenshot: 20000, character: 30000, opening: 15000, ending: 10000, anidle: 9000},
+    patches = [];
+  repo.request = async (path) => {
+    assert.match(path, /toonloop_scores\?.*seed=eq\.2026-12-03/);
+    return [{score: 84000, breakdown}];
+  };
+  repo.mutate = async (method, path, body) => patches.push({method, path, body});
+  repo.docs.set('daily-result:' + day + ':' + users.two, {
+    value: {
+      scores: {
+        screenshot: [10000, 10000, 0],
+        character: [10000, 10000, 10000],
+        opening: [5000, 5000, 5000],
+        ending: [5000, 5000, 0],
+        anidle: [9000],
+      },
+      anidleGuesses: 4,
+    },
+    revision: 1,
+  });
+  repo.docs.set('daily-stats:' + day, {value: {cachedAt: 1, stats: {}}, revision: 1});
+  const read = {action: 'read-daily-score', userId: users.two, day};
+  const loaded = await api.adminAction(users.one, read);
+  assert.equal(loaded.score, 84000);
+  assert.deepEqual(loaded.categories.find((c) => c.id === 'screenshot').scores, [10000, 10000, 0]);
+  const scores = Object.fromEntries(loaded.categories.map((c) => [c.id, [...c.scores]]));
+  scores.screenshot[2] = 10000;
+  await assert.rejects(
+    api.adminAction(users.one, {
+      action: 'set-daily-score',
+      userId: users.two,
+      day,
+      scores: {...scores, anidle: [10001]},
+    }),
+    /: each question is worth 0 to 10,000/,
+  );
+  const saved = await api.adminAction(users.one, {action: 'set-daily-score', userId: users.two, day, scores});
+  assert.deepEqual(saved, {ok: true, day, score: 94000, previous: 84000});
+  assert.equal(patches.length, 1);
+  assert.equal(patches[0].method, 'PATCH');
+  assert.deepEqual(patches[0].body, {score: 94000, breakdown: {...breakdown, screenshot: 30000}});
+  assert.deepEqual(
+    repo.docs.get('daily-result:' + day + ':' + users.two).value.scores.screenshot,
+    [10000, 10000, 10000],
+  );
+  assert.equal(repo.docs.has('daily-stats:' + day), false);
+  await assert.rejects(api.adminAction(users.two, read), /Administrator access/);
+  await assert.rejects(api.adminAction(users.one, {...read, day: '2099-01-01'}), /Choose a Daily date/);
 });

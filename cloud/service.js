@@ -38,6 +38,7 @@ import {dailyResult, dailyResultPrefix, summarizeDailyResults} from './daily-sta
 import {answerAchievement, grantAchievements, isPerfect, partyWinner, sameQuestions} from './achievements.js';
 import {
   CATEGORIES,
+  LOOP_CATEGORIES,
   createSession,
   totalScore,
   ARCHIVE_START,
@@ -1411,11 +1412,12 @@ export class CloudService {
   // Every change made in the admin dashboard is written to a short log (who, what, for whom, when).
   async logAdmin(actor, payload, result) {
     if (typeof this.repo.cacheRuntime !== 'function') return;
-    const keep = ['mode', 'current', 'best', 'shards', 'amount', 'item', 'type', 'admin', 'username'];
+    const keep = ['mode', 'current', 'best', 'shards', 'amount', 'item', 'type', 'admin', 'username', 'day'];
     const detail = Object.fromEntries(keep.filter((k) => payload[k] !== undefined).map((k) => [k, payload[k]]));
     for (const k of ['added', 'approved', 'rejected', 'waiting', 'deleted'])
       if (Number.isInteger(result?.[k])) detail[k] = result[k];
     if (Number.isInteger(result?.shards) && payload.action === 'add-shards') detail.balance = result.shards;
+    if (payload.action === 'set-daily-score') Object.assign(detail, {score: result.score, previous: result.previous});
     const at = new Date().toISOString();
     await this.repo.cacheRuntime('admin-log:' + at + ':' + crypto.randomUUID().slice(0, 8), {
       at,
@@ -1440,7 +1442,7 @@ export class CloudService {
     check(await this.repo.isAdmin(actor), 'Administrator access required.', 403);
     check(payload && typeof payload === 'object' && typeof payload.action === 'string', 'Choose an action.');
     const result = await this.adminChange(actor, payload);
-    if (payload.action !== 'read-streaks') await this.logAdmin(actor, payload, result).catch(() => {});
+    if (!payload.action.startsWith('read-')) await this.logAdmin(actor, payload, result).catch(() => {});
     return result;
   }
   async adminChange(actor, payload) {
@@ -1509,6 +1511,62 @@ export class CloudService {
         await tx.remove(key);
         return {ok: true};
       });
+    }
+    if (payload.action === 'read-daily-score' || payload.action === 'set-daily-score') {
+      const {userId, day} = payload;
+      check(validId(userId), 'Choose a player.');
+      check(dayDate(day) && day <= today(), 'Choose a Daily date up to today.');
+      check(typeof this.repo.mutate === 'function', 'Not available here.');
+      const where = new URLSearchParams({user_id: 'eq.' + userId, mode: 'eq.daily', seed: 'eq.' + day});
+      const [row] = await this.repo.request(
+        '/rest/v1/toonloop_scores?' + new URLSearchParams({...Object.fromEntries(where), select: 'score,breakdown'}),
+      );
+      check(row, 'This player has no Daily score on that day.', 404);
+      const resultKey = dailyResultPrefix(day) + userId;
+      const result = (await this.repo.getRuntime(resultKey))?.value || null;
+      // Per-question points when the Daily result was stored, otherwise only the category totals exist.
+      const categories = LOOP_CATEGORIES.filter((c) => c.id in (row.breakdown || {})).map((c) => ({
+        id: c.id,
+        name: c.name,
+        max: c.max,
+        questionMax: c.max / c.rounds,
+        scores: Array.isArray(result?.scores?.[c.id]) ? result.scores[c.id] : null,
+        total: row.breakdown[c.id],
+      }));
+      if (payload.action === 'read-daily-score') return {day, score: row.score, categories};
+      const input = payload.scores && typeof payload.scores === 'object' ? payload.scores : {};
+      const breakdown = {},
+        perQuestion = {};
+      for (const c of categories) {
+        const value = input[c.id];
+        if (c.scores) {
+          check(
+            Array.isArray(value) &&
+              value.length === c.scores.length &&
+              value.every((n) => Number.isSafeInteger(n) && n >= 0 && n <= c.questionMax),
+            `${c.name}: each question is worth 0 to ${c.questionMax.toLocaleString('en-US')} points.`,
+          );
+          perQuestion[c.id] = value;
+          breakdown[c.id] = value.reduce((a, b) => a + b, 0);
+        } else {
+          check(
+            Number.isSafeInteger(value) && value >= 0 && value <= c.max,
+            `${c.name}: enter 0 to ${c.max.toLocaleString('en-US')} points.`,
+          );
+          breakdown[c.id] = value;
+        }
+      }
+      const score = Object.values(breakdown).reduce((a, b) => a + b, 0);
+      await this.repo.mutate('PATCH', '/rest/v1/toonloop_scores?' + where, {score, breakdown});
+      if (result)
+        await transaction(this.repo, actor, async (tx) => {
+          tx.admin = true;
+          const current = await tx.get(resultKey);
+          if (current) await tx.put(resultKey, {...current, scores: {...current.scores, ...perQuestion}}, userId);
+          // The day's public stats are cached; drop the copy so they include the correction.
+          if (await tx.get('daily-stats:' + day)) await tx.remove('daily-stats:' + day);
+        });
+      return {ok: true, day, score, previous: row.score};
     }
     if (payload.action === 'delete-reports') {
       check(typeof this.repo.mutate === 'function', 'Not available here.');

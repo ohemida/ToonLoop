@@ -690,3 +690,49 @@ button:disabled {
     display: none;
   }
 }
+
+.admin-daily-score {
+  margin-block: 20px;
+}
+.admin-daily-score h3 {
+  margin: 0;
+}
+.daily-score-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.daily-score-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 14px;
+}
+.daily-score-name {
+  min-width: 130px;
+  font-weight: 600;
+  align-self: center;
+}
+.daily-score-row label {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 6px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.daily-score-row label input {
+  grid-column: 1;
+  width: 100px;
+}
+.daily-score-row label button.mini {
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .daily-score-name {
+    min-width: 100%;
+  }
+  .daily-score-row label input {
+    width: 72px;
+  }
+}

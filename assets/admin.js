@@ -108,6 +108,121 @@ function streakEditor(player) {
   return panel;
 }
 
+// Correct a Daily score afterwards, e.g. when a question had a broken picture and a right answer counted as wrong.
+function dailyScoreEditor(player) {
+  const panel = node('div', null, 'admin-daily-score');
+  const pick = node('form', null, 'row'),
+    date = node('input'),
+    load = node('button', 'Load score'),
+    editor = node('div'),
+    feedback = node('p', null, 'muted small');
+  feedback.setAttribute('role', 'status');
+  date.type = 'date';
+  date.required = true;
+  date.max = new Date().toISOString().slice(0, 10);
+  date.setAttribute('aria-label', 'Daily date (UTC)');
+  load.type = 'submit';
+  pick.append(node('label', 'Daily date'), date, load);
+  panel.append(
+    node('h3', 'Daily score'),
+    node(
+      'p',
+      'Change the points of single questions, for example after a broken picture. The leaderboard and the day’s stats update; shards and streaks stay as they are.',
+      'muted small',
+    ),
+    pick,
+    feedback,
+    editor,
+  );
+  pick.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    load.disabled = true;
+    feedback.textContent = 'Loading…';
+    editor.replaceChildren();
+    try {
+      const result = await request('/api/admin/action', {
+        action: 'read-daily-score',
+        userId: player.id,
+        day: date.value,
+      });
+      feedback.textContent = '';
+      editor.append(dailyScoreForm(player, result, feedback));
+    } catch (error) {
+      feedback.textContent = error.message;
+    } finally {
+      load.disabled = false;
+    }
+  });
+  return panel;
+}
+function dailyScoreForm(player, result, feedback) {
+  const form = node('form', null, 'daily-score-form'),
+    inputs = [],
+    total = node('strong');
+  const sum = () =>
+    inputs.reduce((a, {input}) => a + (Number.isSafeInteger(input.valueAsNumber) ? input.valueAsNumber : 0), 0);
+  const update = () => (total.textContent = `Total ${fmt(sum())} (was ${fmt(result.score)})`);
+  for (const category of result.categories) {
+    const row = node('div', null, 'daily-score-row');
+    row.append(node('span', NAMES[category.id] || category.name, 'daily-score-name'));
+    const values = category.scores || [category.total];
+    values.forEach((value, index) => {
+      const field = node('label', category.scores ? (values.length > 1 ? 'Q' + (index + 1) : 'Points') : 'Total');
+      const input = node('input');
+      input.type = 'number';
+      input.min = '0';
+      input.max = String(category.scores ? category.questionMax : category.max);
+      input.step = '1';
+      input.required = true;
+      input.value = value;
+      input.addEventListener('input', update);
+      field.append(input);
+      // One click gives full points for a question that was judged wrong.
+      if (category.scores) field.append(btn('Full', () => ((input.value = input.max), update()), 'ghost mini'));
+      row.append(field);
+      inputs.push({category, input});
+    });
+    form.append(row);
+  }
+  const save = node('button', 'Save Daily score');
+  save.type = 'submit';
+  const actions = node('div', null, 'row');
+  actions.append(total, save);
+  form.append(actions);
+  update();
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const scores = {};
+    for (const {category, input} of inputs) {
+      const n = input.valueAsNumber;
+      if (category.scores) (scores[category.id] ||= []).push(n);
+      else scores[category.id] = n;
+    }
+    if (
+      !confirm(`Change ${player.username}’s Daily score on ${result.day} from ${fmt(result.score)} to ${fmt(sum())}?`)
+    )
+      return;
+    save.disabled = true;
+    try {
+      const saved = await request('/api/admin/action', {
+        action: 'set-daily-score',
+        userId: player.id,
+        day: result.day,
+        scores,
+      });
+      result.score = saved.score;
+      update();
+      feedback.textContent = `Saved: ${result.day} is now ${fmt(saved.score)} points (was ${fmt(saved.previous)}).`;
+      status.textContent = feedback.textContent;
+    } catch (error) {
+      feedback.textContent = error.message;
+    } finally {
+      save.disabled = false;
+    }
+  });
+  return form;
+}
+
 function overview() {
   const box = document.querySelector('#overview');
   box.replaceChildren();
@@ -208,7 +323,7 @@ function playerCard(player) {
     write({action: 'add-shards', userId: player.id, amount}, addBtn, (r) => `Balance is now ◇ ${fmt(r.shards)}.`);
   });
   shards.append(node('label', 'Loop Shards'), input, save, add, addBtn);
-  body.append(shards, streakEditor(player));
+  body.append(shards, streakEditor(player), dailyScoreEditor(player));
   // cosmetics
   const items = node('div', null, 'row'),
     select = node('select');
